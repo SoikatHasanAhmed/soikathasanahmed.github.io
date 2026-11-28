@@ -1,0 +1,820 @@
+@@ 1
+## Start with a ruler, not a camera
+Imagine a toy car whose length is 20 centimeters. If you write 0.20 meters instead, the car has not changed. A number and a unit together represent a physical measurement. Numbers without units are insufficient when comparing measurements. If you take two steps of 0.5 m, you travel 1 m; multiplying a length by an ordinary number changes its magnitude, not its unit. Multiplying two lengths produces area in square meters, while dividing equal units produces a dimensionless ratio.
+A camera is a measuring device too, but it measures positions in pixels, not meters. Much of 3D geometry consists of converting between these two descriptions. A ratio is the bridge: a point that is 2 m sideways and 4 m forward defines the same viewing direction as a point 1 m sideways and 2 m forward. Both are on the same ray. The image cannot tell them apart in a single ideal pinhole camera. This is the first reason depth estimation is hard.
+## Derive the inverse-depth relationship
+Draw a right triangle with forward distance Z along the horizontal axis and sideways distance X along the vertical axis. The slope of the line from the origin to the point is X/Z. Put a smaller vertical line at a forward distance f. Its intersection with the ray makes a similar triangle. Corresponding sides have the same ratio.
+:: x/f = X/Z
+:: x = fX/Z
+The formula is not a mysterious camera rule: it follows from the same slope appearing in two triangles. If f is measured in pixels (the effective focal length), x is a pixel offset. Later we add the image center to get a pixel address.
+## Work it out by hand
+Take X=2 m, Z=4 m and f=800 px. The ratio is 2/4=0.5; the image offset is 800×0.5=400 px. Doubling Z to 8 m makes the offset 200 px, but doubling both X and Z leaves it 400 px. Converting only Z into centimeters would give an incorrect 4 px offset. Convert both or neither.
+## Predict before touching the lab
+The horizontal axis is depth, and the plotted value is a ratio. It is not a straight line: increasing depth from 1 to 2 changes the ratio much more than from 9 to 10. At Z=0 division is undefined, which is a geometric boundary of the projection model, not a Python bug.
+?? A point is 30 cm to the side and 2 m forward. What is the normalized horizontal coordinate? || Convert 30 cm to 0.30 m, then divide by 2 m: 0.15. The unit cancels.
+?? Two points have coordinates (1,2) and (3,6) in an X-Z slice. Can an ideal single image distinguish their depth? || No; both have X/Z=0.5, so they project onto the same ray.
+?? What are the units of fB/d if f and d are pixels and B is meters? || Pixels cancel, leaving meters. This is why a metric stereo baseline produces metric depth.
+@@ 2
+## Give the world an address system
+Imagine a room. Choose the back-left floor corner as origin. Say the x direction goes right, y goes along the floor away from you, and z goes upward. The numbers (3,2,1) now describe a lamp: three meters along x, two along y, one up. The numbers only mean something after specifying the origin, axes and units. A different person standing at the opposite corner can describe exactly the same lamp with different numbers.
+Cartesian means the axes are mutually perpendicular; the standard Cartesian basis also has unit-length axes. A frame combines an origin with an ordered basis. The third axis in a right-handed frame points in the direction given by x cross y; if you reverse one axis, the frame handedness changes. In a camera frame we commonly choose x right, y down and z forward, still right-handed. Abstract plots usually use y up. Do not silently mix them.
+## Translate the origin without moving the object
+Represent a physical point by P=x e_x+y e_y+z e_z, measured from O. If a second origin is C relative to O, the physical displacement O→P equals O→C plus C→P. Rearrange to find the new coordinate description.
+:: P_old = C + P_new
+:: P_new = P_old − C
+This is a passive coordinate change: the lamp stays fixed. If we instead move the lamp by C in the original frame, the active transformation is P_new=P_old+C. The opposite signs arise from different questions, not different mathematics.
+## Numerical walkthrough
+Let a lamp be P=(3,2,1) and the new origin be C=(1,−1,0). Subtract components: (3−1,2−(−1),1−0)=(2,3,1). A second lamp at Q=(4,2,1) becomes (3,3,1). In both frames Q−P=(1,0,0). Relative displacement did not change. When the axes rotate as well, subtraction alone is no longer enough: a rotation matrix will also change the basis.
+## What a camera sees
+A camera moving right makes a fixed object appear to move left in its local coordinates. This is exactly the sign in P−C. Later, camera extrinsics encode that operation. If the camera center in the world is C and its orientation is aligned with the world, the extrinsic translation is −C, not C.
+?? A point at (5,2,0) is expressed relative to an origin at (3,1,0), parallel axes. Find its new coordinates. || (2,1,0), by componentwise subtraction.
+?? Is (0,0,0) necessarily the center of the physical universe? || No. It is the chosen origin of one frame.
+?? Can a camera and a world frame use different axes and still describe the same point? || Yes. Transform coordinates by a rigid change of frame; do not confuse the coordinates with the physical object.
+@@ 3
+## A point is an address; a vector is a displacement
+An address tells you where a place is. A displacement tells you how to get from one place to another. If a robot moves from A=(1,1) to B=(4,5), it travels 3 units right and 4 units up. If the same movement begins at (10,10), the arrow is still (3,4). A vector is therefore an ordered collection of components that can describe magnitude and direction; the particular geometric vector used here is a free displacement. A scalar is a single quantity such as length or time.
+Addition of vectors means following two moves in succession. If the robot moves (3,4), then (−1,2), the final displacement is (2,6). Multiplying a vector by 2 doubles every component, preserving its direction. Multiplying by −1 reverses direction. A point plus a displacement yields a new point; the difference of points yields a displacement. This distinction matters when homogeneous coordinates give points and directions different last components.
+## Why the length is a square root
+Pythagoras gives hypotenuse² = horizontal² + vertical². Apply it again for the third dimension: first combine x and y, then combine that result with z. This yields the Euclidean norm, a nonnegative distance measure.
+:: v = B − A = (B_x−A_x, B_y−A_y, B_z−A_z)
+:: ||v||₂ = sqrt(v_x² + v_y² + v_z²)
+For A=(1,1,0), B=(4,5,0), v=(3,4,0). Its length is sqrt(9+16)=5. If B moves to (4,5,12), the length becomes sqrt(9+16+144)=13. The vector components are signed; the norm is not. The zero vector has length zero but no unique direction.
+## Why Euclidean distance matters in vision
+A reprojection error is the displacement from a measured pixel to its predicted pixel. If the measured pixel is (100,100) and predicted pixel is (103,104), the residual is (3,4) px and its length is 5 px. The squared length 25 px² is often optimized because it is smooth. In 3D, point cloud registration uses the same distance rule in meters. Other norms, such as the sum of absolute components, measure distances differently; they are not interchangeable without changing the objective.
+?? Given A=(−2,3), B=(1,−1), compute B−A and its length. || (3,−4); sqrt(9+16)=5.
+?? Does moving both endpoints by (7,8) change their difference? || No: (B+C)−(A+C)=B−A.
+?? If a residual vector doubles, how much does squared Euclidean error grow? || Four times, since (2v)·(2v)=4(v·v).
+@@ 4
+## Separate how far from which direction
+Consider two arrows (3,4) and (6,8). Both point in exactly the same direction, but their lengths are 5 and 10. A robot may need just the direction toward an object, independent of how far away it is. A unit vector encodes direction with length one. Dividing the arrow by its length is called normalization. It is not the same as rescaling image intensity or subtracting a mean; those are other operations that also use the word normalization.
+## Derive the normalization rule
+Let u=c v, where c is a positive scalar. Then ||u||=c||v||. Requiring ||u||=1 gives c=1/||v||, provided v is not zero.
+:: u = v / ||v||
+:: ||u||² = (v·v)/||v||² = 1
+With v=(3,4), divide each component by 5: u=(0.6,0.8). Verify 0.36+0.64=1. The operation is nonlinear: normalizing v+w is generally not equal to normalizing v plus normalizing w. It discards magnitude information, so you cannot recover the original vector from the unit vector alone.
+## Unit directions versus camera normalized coordinates
+A camera pixel defines a ray. The vector (x,y,1) in normalized camera coordinates lies on that ray, but is usually not unit length. For (0.6,0.8,1) its length is sqrt(2), so the unit direction is (0.6,0.8,1)/sqrt(2). Multiplying the first ray by z-depth Z gives a point with third component Z; multiplying the unit ray by range gives a point with Euclidean distance equal to range. Confusing those conventions creates errors toward the edge of an image.
+## Numerical stability
+If v=(0,0,0), dividing by its norm is undefined. If the measured arrow is tiny and mostly noise, normalizing amplifies directional uncertainty. In software, check whether the norm exceeds a physically meaningful threshold before normalization. Adding an epsilon prevents a crash but no longer guarantees an exact unit vector; decide how an invalid measurement should be handled.
+?? Normalize (0,0,−4). || (0,0,−1); dividing by positive 4 preserves the negative direction.
+?? A unit ray has z component 0.8 and range 5 m. What is its z-depth? || 4 m. Its Euclidean distance is 5 m, not its z-depth.
+?? Why can you not normalize the zero vector? || No nonzero direction exists, and its norm is zero.
+@@ 5
+## Angles are another way to describe direction
+Imagine a bicycle wheel of radius r. A point on its rim begins at (r,0). Rotate the wheel counterclockwise by angle θ. The point's horizontal and vertical coordinates vary, but its distance to the hub stays r. The sine and cosine functions encode those coordinates. They are functions of angle, not separate adjustable lengths.
+Degrees divide a full turn into 360 equal parts. Radians measure angle by arc length divided by radius: θ=s/r. A half turn has arc length πr, so it is π radians. A small rotation of 0.1 rad at radius 2 m travels 0.2 m along the arc. Python's NumPy trigonometric functions expect radians. A common bug is passing 90 directly into sin and expecting one.
+## Derive coordinates from a triangle
+For a first-quadrant angle, form the right triangle from the rim to the x axis. Its hypotenuse is r; adjacent side is x and opposite side is y. By definition cos θ=x/r and sin θ=y/r. These signed coordinates extend to the whole unit circle, including negative x or y.
+:: x = r cos θ; y = r sin θ
+:: sin²θ + cos²θ = 1
+:: tan θ = y/x (when x ≠ 0)
+The identity is simply Pythagoras divided by r². At θ=30°=π/6 and r=2, x=√3≈1.732, y=1. At 90°, x=0, y=2. At 180°, x=−2, y=0. Use atan2(y,x) to recover an angle with the correct quadrant; atan(y/x) cannot distinguish opposite directions and fails at x=0.
+## What changes when the angle changes?
+Sine and cosine exchange roles as the point travels around the circle. Changing θ by a little changes x and y together; the length constraint prevents independent changes. Near θ=0, sin θ≈θ and cos θ≈1−θ²/2 for radians. This small-angle approximation is central to pose estimation and explains why small rotation updates can be linearized.
+?? Convert 45° to radians. || π/4≈0.7854 rad.
+?? What is atan2(1,−1) in degrees? || 135°, whereas atan(−1) would return −45° and lose the quadrant.
+?? A point 3 m from a rotation axis turns 0.02 rad. How long is its arc? || rθ=0.06 m. The small-angle straight-line displacement is approximately the same.
+@@ 6
+## Build a plane out of two arrows
+Suppose you can walk only along two prescribed directions. Your first direction is one step right, b1=(1,0). The second is one step right and one step up, b2=(1,1). You can reach (5,3) by taking 2 of the first step and 3 of the second. These numbers (2,3) are coordinates in your chosen basis, not the usual Cartesian coordinates (5,3). The physical point has not changed; the instructions for reaching it have.
+A linear combination is any weighted sum of vectors. The span is the set of every vector you can produce by varying those weights over all real numbers. Two independent arrows in a plane span the plane. Two parallel arrows span only a line. Independence means no arrow can be assembled from the others. A basis is an independent spanning collection; its size is the dimension of the space. A vector space is a collection closed under addition and scalar multiplication, with the usual vector-space rules. A shifted plane not passing through the origin is an affine space, not a vector subspace.
+## Turn the basis into a matrix
+Collect the arrows as columns. Matrix-vector multiplication then builds their weighted combination.
+:: B = [ [1,1], [0,1] ]
+:: p = B c = c1 b1 + c2 b2
+:: (5,3) = 2(1,0) + 3(1,1)
+Because b1 and b2 are independent, there is one unique pair of coefficients for every point. To get coefficients back from p, solve Bc=p. Here c2=p_y=3, c1=p_x−c2=2. If b2 becomes (2,0), the y coordinate is always zero and the inverse problem fails for points off the x axis. Even on that axis, there are infinitely many representations.
+## Two meanings of changing a basis
+If the coefficients stay fixed while you change the columns of B, the output physical vector changes. If the physical vector stays fixed, the coefficients must change to compensate. Later an orthonormal rotation matrix makes the reverse conversion especially easy. Practice distinguishing these two experiments.
+## A change of basis is not necessarily a movement
+Imagine describing a street using two routes: east and north, or east and northeast. You can reach the same location using either system, but the amounts of each route differ. With columns (1,0) and (1,1), the point (5,3) is reached with coefficients (2,3), whereas its standard coordinates are (5,3). To find the coefficients, read the second component first: c₂=3. Then the first component says c₁+c₂=5, so c₁=2. In other words, we solve a system of equations to express a fixed vector in a new basis. The inverse basis matrix does this conversion for any point. In a rotation, orthonormality makes the conversion especially easy: dot the vector with each basis direction. If the basis vectors are parallel, no unique pair of coefficients exists for the vectors they span, and some points cannot be represented at all. This is the geometric meaning of rank deficiency. In a camera system, ambiguity in the available measurements can have exactly this effect.
+?? Do (1,2) and (2,4) form a basis of R²? || No. The second is twice the first, so their span is one-dimensional.
+?? Express (4,2) in basis (1,0),(1,1). || (2,2), since 2(1,0)+2(1,1)=(4,2).
+?? Why do three vectors not automatically form a basis of 3D? || They must also be linearly independent; three coplanar direction vectors span at most a plane.
+@@ 7
+## Measure agreement between two directions
+Imagine pushing a trolley east while someone pulls northeast. Only part of their pull assists eastward motion. The dot product measures how strongly two vectors align, taking both length and orientation into account. Aligned vectors produce a large positive value, perpendicular vectors zero, opposite vectors a negative value. This makes dot products useful in geometry, physics and neural feature similarity.
+## Two equivalent definitions
+The algebraic definition multiplies corresponding components and sums them. The geometric definition involves the angle θ between nonzero vectors. To see why they agree, expand the squared distance ||a−b||². Algebra gives ||a||²+||b||²−2a·b. The law of cosines for the same triangle gives ||a||²+||b||²−2||a||||b||cos θ. Equating both yields the result.
+:: a·b = a_x b_x + a_y b_y + a_z b_z
+:: a·b = ||a|| ||b|| cos θ
+:: cos θ = (a·b)/(||a|| ||b||)
+If a=(2,0) and b=(3 cos 60°,3 sin 60°)=(1.5,2.598), the dot product is 2×1.5=3. It also equals 2×3×0.5. For two unit vectors, the dot product is directly cosine similarity and lies between −1 and 1. For raw vectors it is not bounded by that interval because magnitude matters.
+## Recover an angle and avoid mistakes
+Take a=(1,1) and b=(1,0). Dot=1; norms are √2 and 1. cos θ=1/√2; arccos gives 45°. The result is the unsigned angle in [0,π], not a clockwise/counterclockwise angle. Floating point rounding can put the computed cosine just outside [−1,1], so clip before arccos. If either vector is zero, the angle is undefined. A zero dot product only certifies perpendicular directions when both vectors are nonzero.
+## Why vision engineers care
+A surface normal dotted with a viewing direction indicates facing angle. A rotation matrix has perpendicular columns, so their pairwise dots vanish. Cosine similarity compares normalized feature descriptors. The very same primitive is a row-by-column operation in matrix multiplication.
+## Derive the cosine rule instead of trusting a formula
+Draw two arrows a and b from the same origin, and connect their tips. The connecting side has vector a−b. By expanding the squared length component by component, you get the sum of squared lengths of the two arrows minus twice the sum of the products of corresponding components. Independently, the law of cosines gives the same squared length as the sum of the two squared lengths minus twice the product of their lengths and the cosine of the included angle. Equate the two expressions and cancel the squared lengths; the dot product equals the product of magnitudes times the cosine. This connects a calculation on components with a physical angle. It also explains why dot products are zero for perpendicular nonzero arrows, positive for acute angles, and negative for obtuse ones. Try vectors (3,4) and (−4,3). Their dot product is −12+12=0 even though neither component is zero. Do not infer perpendicularity from the signs of individual components. In code, clamp a numerically computed cosine into [−1,1] before taking arccos, and reject zero-length vectors before dividing.
+?? Find the dot of (2,−1) and (1,2). || 2−2=0, so the nonzero vectors are perpendicular.
+?? Does dot=10 mean a smaller angle than dot=1? || Not necessarily; magnitudes may differ. Normalize or divide by both norms.
+?? What is the angle between unit vectors with dot −0.5? || arccos(−0.5)=120°.
+@@ 8
+## A shadow is a projection
+Imagine a lamp directly above a ruler placed on a table. An arrow in the plane casts a shadow onto the ruler. The shadow is the part of the arrow parallel to the ruler; the difference is perpendicular to it. Orthogonal projection answers a closest-point question: which point on a line is nearest to the given vector's tip? It is not the same as camera perspective projection, which uses rays through a center rather than perpendicular shadows.
+## Derive the closest point instead of memorizing the formula
+Let b be a nonzero direction and let the desired projection be q=αb. The remaining vector r=a−αb must be perpendicular to b at the closest point. If it had a parallel component, sliding along the ruler would shorten the distance. Set its dot product with b to zero and solve.
+:: (a−αb)·b = 0
+:: a·b − α(b·b) = 0
+:: α = (a·b)/(b·b)
+:: q = b (a·b)/(b·b)
+For a=(3,4), b=(2,0), dot=6 and b·b=4, so α=1.5 and q=(3,0). Residual a−q=(0,4), with dot zero against b. The scalar α is a coefficient, not the projected length unless b is unit. The signed projected length along a unit vector is a·u.
+## Projection matrices and subspaces
+Write q=(bbᵀ/(bᵀb))a. The matrix P=bbᵀ/(bᵀb) maps every input onto the line. It is symmetric and idempotent: P²=P, because projecting something already on the line has no effect. For a basis Q with orthonormal columns, QQᵀ projects onto their entire span. This is the geometric foundation of least squares: approximate a vector b by the closest vector in a matrix's column space.
+## What happens as the ruler turns?
+At 0° with a horizontal a, the shadow is the full vector. At 90° it disappears. Beyond 90°, its signed coefficient is negative. The residual is always perpendicular to the ruler, not necessarily parallel to a fixed screen axis. Verify these statements in the lab.
+?? Project (2,3) onto b=(1,1). || α=5/2; q=(2.5,2.5). Residual (−0.5,0.5) has zero dot with b.
+?? Why is dividing by b·b necessary? || It compensates for b's length, so rescaling the same line does not change the projection.
+?? If P is a projection matrix, is it generally invertible? || No when projecting to a lower-dimensional subspace; it destroys perpendicular components.
+@@ 9
+## A direction perpendicular to a surface
+Lay two pencils on a table so that they are not parallel. There are two directions perpendicular to the plane they form: up and down. The cross product chooses an oriented perpendicular vector using the right-hand rule. Point your right-hand fingers along the first vector and curl toward the second; your thumb gives the positive normal. Its length is the area of the parallelogram formed by the pencils, not necessarily one.
+## Build the formula from components
+For a=(a_x,a_y,a_z) and b=(b_x,b_y,b_z), the cross product is formed from differences of pairwise component products. Each component is an oriented 2D area in the other two coordinates.
+:: a×b = (a_y b_z−a_z b_y, a_z b_x−a_x b_z, a_x b_y−a_y b_x)
+:: ||a×b|| = ||a|| ||b|| sin θ (0≤θ≤π)
+For a=(2,0,0), b=(1,3,0), the result is (0,0,6). The parallelogram has base 2 and height 3, area 6. Dot this normal with a and with b; both are zero. Reverse the inputs and the normal changes sign. Parallel or zero input vectors give zero cross product and no well-defined plane normal. To obtain a unit surface normal, divide by its norm only if nonzero.
+## From cross product to a matrix
+The map b→a×b is linear for fixed a. Its matrix is skew-symmetric: transposing it changes its sign.
+:: [a]× = [[0,−a_z,a_y],[a_z,0,−a_x],[−a_y,a_x,0]]
+:: [a]× b = a×b
+This notation is used again in Rodrigues rotation, essential matrices and Lie-group perturbations. A triangle's normal can be computed from (B−A)×(C−A). Changing the vertex winding flips the normal. Surface facing, triangle rendering and point-to-plane ICP all depend on such conventions.
+?? Find e_y×e_x. || −e_z; switching order negates the product.
+?? A triangle has edge vectors (2,0,0) and (0,3,0). What is its area? || Half the cross-product norm, 6/2=3 square units.
+?? Why is [a]× singular for nonzero a? || It maps a itself to zero. Its rank is two and its null space contains the axis a.
+@@ 10
+## Describe a ray and a surface with equations
+A line is an infinite path through a point A in direction v. A single scalar λ tells how far along v to go, with negative values going backward. A ray is the portion λ≥0. A segment from A to B uses v=B−A and 0≤λ≤1. A plane is a flat 2D surface in 3D; it can be described by a normal n and any one point P0 on it. Every displacement along the plane is perpendicular to n.
+:: X_line(λ) = A + λv
+:: n·(X−P0) = 0
+:: n·X + d = 0, where d=−n·P0
+Neither n nor v needs to be unit length. Multiplying n and d by the same nonzero scalar describes the same plane. The signed perpendicular distance of point P from that plane is (n·P+d)/||n||. Its absolute value is ordinary distance. This normalization matters if comparing residuals from different planes.
+## Solve the intersection step by step
+Substitute the line equation into the plane constraint. Distribute the dot product, collect the unknown λ, then divide by n·v.
+:: n·A + λ(n·v) + d = 0
+:: λ = −(n·A+d)/(n·v)
+For a camera ray A=(0,0,0), v=(1,0,2), and plane z=6, take n=(0,0,1), d=−6. λ=6/2=3, so the intersection is (3,0,6). If n·v=0, the line is parallel to the plane. Either it never intersects or every point lies on the plane. If λ is negative, a mathematical line intersects behind the ray origin; it is not a visible point for a forward camera ray.
+## The physical meaning in vision
+A pixel describes a ray, not a unique point. If you know that the object touches a ground plane or lies on a known calibration target, the plane constraint can locate it in 3D. Near-parallel rays amplify errors: a tiny change of angle causes a huge change of intersection distance. This is a recurring observability issue, not a failure specific to one implementation.
+?? Find the distance from (0,0,5) to the plane 2z−6=0. || |10−6|/2=2.
+?? A ray is parallel to a plane and starts outside it. How many intersections? || None.
+?? Why does a ground-plane estimate become unstable near the horizon? || The ray approaches parallelism with the plane, so n·v approaches zero.
+@@ 11
+## A matrix is an instruction for moving space
+Start with a square drawn on graph paper. Stretch its horizontal axis by two and slant the vertical axis to the right. Every point of the square moves according to the same rule. A linear transformation preserves straight lines through the origin, addition and scaling: A(u+v)=Au+Av and A(cv)=cAu. It cannot independently move the origin, so translation is not a linear map in ordinary coordinates.
+To describe the entire transformation, it is enough to tell where each basis arrow goes. The columns of a matrix are exactly those transformed arrows. If the input is (x,y), it is x e1+y e2; linearity says the output is x times column 1 plus y times column 2.
+:: A = [[2,1],[0,1]], v = [3,4]ᵀ
+:: Av = 3[2,0]ᵀ + 4[1,1]ᵀ = [10,4]ᵀ
+The equivalent row calculation is 2×3+1×4 for the first component and 0×3+1×4 for the second. This explains the otherwise strange multiplication rule. A matrix of shape m×n maps n input components to m outputs. A 3×4 camera projection matrix takes four homogeneous world coordinates and produces three homogeneous image coordinates.
+## Compose two transformations
+Suppose S doubles x and H adds y to x. Apply S first to (1,2): (2,2); then H: (4,2). Apply H first: (3,2); then S: (6,2). In matrix notation HSv applies S then H. The rightmost matrix acts first for column vectors. The product columns can be found by applying H to each column of S. This is why order matters in 3D pose composition.
+## Python and shape reasoning
+For A shaped (2,2) and v shaped (2,), A @ v is a vector shaped (2,). A * v broadcasts v across rows and does componentwise multiplication; it is not a geometric linear transform. Check dimensions before coding: the inner dimensions must match. For batches of row-stored points P shaped (N,3), applying R to every column-vector point is implemented as P @ R.T.
+## A complete calculation of matrix multiplication
+For a 2×3 matrix and a 3×2 matrix, the result has two rows and two columns. To calculate entry (1,2), take the first row of the left matrix and second column of the right matrix. For row (1,2,3) and column (4,5,6), the entry is 1×4+2×5+3×6=32. This is one dot product. Repeat for the other three pairs. Why does the shared dimension disappear? It indexes the intermediate coordinates: each output combines all intermediate contributions. This is why matrix multiplication describes a chain of physical transformations. It is not an arbitrary convention. In camera projection, the three rows of the projection matrix each combine four homogeneous coordinates. Their first and second outputs are scaled pixel numerators, and their third output supplies the denominator. Follow the shapes through each operation before doing numerical algebra. If a program gives a 3×N matrix where you expected N×3, inspect the representation of each point and whether you accidentally used the wrong convention.
+?? Map (2,3) by A=[[1,2],[0,3]]. || (8,9): first row 1×2+2×3, second row 3×3.
+?? Can a 2×3 matrix multiply a 3×4 matrix? What is the shape? || Yes, 2×4. The shared dimension 3 is summed.
+?? Why is translation not linear? || A linear map sends zero to zero, whereas translating by nonzero t sends zero to t.
+@@ 12
+## The identity and transpose have different jobs
+The identity matrix does nothing: each basis arrow maps to itself. It has ones on the diagonal and zeros elsewhere. A transpose interchanges rows and columns. If A is 2×3, Aᵀ is 3×2. Transpose alone does not undo a transformation; that special property holds for orthogonal matrices only. The identity is the multiplication counterpart of zero for addition: multiplying by I leaves A unchanged when dimensions match.
+:: A = [[1,2,3],[4,5,6]]
+:: Aᵀ = [[1,4],[2,5],[3,6]]
+## Why products reverse under transpose
+Consider (AB)ij=Σk Aik Bkj. The (i,j) entry of (AB)ᵀ is (AB)ji=Σk Ajk Bki. On the other hand, (BᵀAᵀ)ij=Σk Bki Ajk. The products agree because individual scalars commute. Therefore (AB)ᵀ=BᵀAᵀ. Reversing order is necessary, especially when matrices are rectangular.
+A geometric example: a camera-to-world transformation followed by a world-to-robot transformation becomes T_robot_world T_world_camera. Do not reverse the matrices unless you also reverse the physical sequence. The notation T_ab means coordinates in b become coordinates in a; matching interior frame letters are a useful dimension-like check.
+## Numerical experiment
+Let S=[[2,0],[0,1]] and H=[[1,1],[0,1]]. For v=(1,1), HSv=(3,1), but SHv=(4,1). Their order changes the horizontal result. With a pure rotation R, RᵀR=I; with S, SᵀS=diag(4,1), not identity. The transpose of a scaling does not reverse it. Undoing S requires diag(1/2,1).
+?? What is (AB C)ᵀ? || CᵀBᵀAᵀ.
+?? What is the shape of AᵀA for A shaped 5×3? || 3×3. It contains pairwise dot products of A's columns.
+?? If A=2I, is Aᵀ its inverse? || No. Aᵀ=2I while A⁻¹=0.5I.
+@@ 13
+## See a determinant as signed area or volume
+Imagine the two standard basis arrows forming a unit square. A 2×2 linear map turns that square into a parallelogram. Its signed area is the determinant. A negative value means orientation reverses; zero means the parallelogram collapsed to a line or point; positive means orientation is preserved. In 3D the determinant is the signed volume of the transformed unit cube.
+Let columns be (a,c) and (b,d). Embed them in 3D and take their cross product. Its z component is ad−bc, exactly the determinant. This proves the area interpretation.
+:: det [[a,b],[c,d]] = ad−bc
+:: det A = a1·(a2×a3) for 3D columns
+For A=[[2,1],[0,3]], det=6. The first basis arrow has length 2; the second has vertical height 3, so the parallelogram area is 2×3=6. The shear entry 1 changes the shape but not the area. For diag(−2,3), det=−6: area magnitude six, orientation flipped.
+## What determinant can and cannot tell you
+A rotation has determinant +1 because it preserves volume and handedness. A reflection also preserves lengths but determinant −1. A shear can have determinant +1 while changing lengths and angles. Therefore det=1 is necessary but not sufficient for a proper rotation; also require orthogonality. A zero determinant implies no unique inverse for a square matrix. A tiny determinant by itself is not a reliable numerical conditioning test because it depends on units and scale. Singular-value ratios are better for diagnosing sensitivity.
+?? Compute the determinant of [[1,2],[2,4]]. || 4−4=0; the columns are dependent.
+?? Does determinant +1 imply length preservation? || No. diag(2,0.5) has determinant one but stretches one axis and shrinks another.
+?? What happens to a 3D cube under diag(1,1,0)? || It collapses to a plane; volume and determinant are zero.
+@@ 14
+## Undoing a geometric transformation
+A matrix may send an input to an output. Inverse asks the reverse question: which input produced that output? If the map stretches x by two and y by three, undo by dividing by two and three. If it collapses all y values to zero, no inverse can restore which y was lost. The inverse of a square matrix A, when it exists, satisfies A⁻¹A=AA⁻¹=I. Both equations matter conceptually: every output has one unique input.
+## Solve two equations manually
+Suppose 2x+y=5 and x−y=1. Add the equations: 3x=6, so x=2. Substitute into the second: y=1. In matrix form A=[[2,1],[1,−1]], b=(5,1). The inverse of a 2×2 matrix can be derived by asking for two vectors that A maps to e1 and e2.
+:: A⁻¹ = (1/(ad−bc)) [[d,−b],[−c,a]]
+:: x = A⁻¹ b
+Here det=−3 and inverse is [[1/3,1/3],[1/3,−2/3]], yielding (2,1). Direct multiplication verifies Ax=b. Geometrically, each equation is a line in 2D; their intersection is the solution. Parallel lines can be inconsistent or identical; neither gives a unique solution.
+## Why the computer should solve, not invert
+Use np.linalg.solve(A,b) for nonsingular square systems. It solves by factorization rather than explicitly computing the inverse, generally reducing unnecessary arithmetic and numerical error. For rectangular systems use least squares; for singular problems understand the null space and possibly use a pseudoinverse. If columns are nearly parallel, tiny changes in b may change x enormously. This conditioning problem cannot be repaired simply by selecting another solver.
+## Solve an inverse by eliminating unknowns
+Consider equations 2x+y=7 and x+y=4. Subtract the second equation from the first to eliminate y: x=3. Substitute into the second: y=1. These equations describe two lines meeting at a unique point. Matrix inversion generalizes this operation for every possible right-hand side, while a linear solver finds the answer for one chosen right-hand side. If the second line were instead 4x+2y=14, every point on the first line would satisfy both equations, so there would be infinitely many solutions. If the second line were 4x+2y=15, the equations would be inconsistent. A near-parallel pair of lines gives a solution that can move a long way when measurements are perturbed slightly. That is ill-conditioning. In geometry problems, a matrix may be theoretically invertible but numerically unsafe. Prefer solving systems with np.linalg.solve for square nonsingular matrices and np.linalg.lstsq for noisy overdetermined systems. Use singular values to investigate whether the data actually constrain the unknowns.
+?? Solve x+y=4, x−y=2. || Add: 2x=6, x=3, y=1.
+?? Why can [[1,1],[2,2]] not be inverted? || Its second row is twice the first. It has rank one and loses a dimension.
+?? In what case is inverse exactly transpose? || For a square orthogonal matrix Q with QᵀQ=I.
+@@ 15
+## Which information survives a measurement?
+A camera loses depth when it converts 3D to 2D. Linear algebra has a precise way to describe lost information. The rank of a matrix is the dimension of its output space, equivalently the number of independent columns or rows. The null space is the set of inputs that map to zero. Adding a null-space vector to a solution changes the input but not the output.
+:: A = [[1,0,0],[0,1,0]]
+:: A(x,y,z)ᵀ = (x,y)ᵀ
+This matrix keeps x and y but discards z. Rank is two; null space contains all (0,0,z). For output (2,3), infinitely many inputs (2,3,z) fit. Rank-nullity states that rank(A)+dim(null(A)) equals the number of input dimensions. It counts lost directions, not simply the number of equations. Repeating the same measurement does not increase rank.
+## Near-dependence is a practical problem
+Consider rows (1,1) and (1,1.001). They are independent but nearly parallel. Subtracting the first equation from the second leaves only 0.001 times y. A measurement error of 0.01 can lead to a y error around 10. Singular values measure the strength of each independent direction; a tiny nonzero singular value means weak observability. A tolerance used in numerical rank decisions should relate to noise and scale.
+In nonlinear vision, rank often refers to the Jacobian at a candidate solution. A full-rank Jacobian may mean local identifiability, but does not guarantee global uniqueness. A rank-deficient Jacobian reveals directions the measurements cannot distinguish to first order. Pure rotation in monocular vision, collinear calibration points and gauge freedom are examples.
+?? Find the rank and null space of diag(2,0,3). || Rank 2; null space is every (0,y,0).
+?? Do 100 identical measurements recover 100 independent unknowns? || No. They may reduce noise in one measured direction but cannot add new independent constraints.
+?? Why inspect singular values rather than just determinant? || SVD reveals weak directions even for rectangular matrices and makes conditioning visible.
+@@ 16
+## A change of coordinates that preserves geometry
+Imagine rotating a sheet of transparent graph paper over a drawing. The drawing stays fixed. Its coordinates change but the distances and angles measured on the paper should remain the same. A matrix Q whose columns are unit vectors perpendicular to one another is orthogonal. Each column represents an axis. The word orthonormal combines orthogonal (perpendicular) and normal (unit length).
+:: (QᵀQ)ij = q_i·q_j
+:: QᵀQ=I ⇒ Q⁻¹=Qᵀ
+:: ||Qv||² = vᵀQᵀQv = vᵀv
+The first equality explains the constraint: diagonal elements are each column's squared length; off-diagonal elements are pairwise dots. Since Q is square, Qᵀ is its inverse. It also preserves dot products (Qa)·(Qb)=a·b. Thus all angles and lengths between nonzero vectors are preserved.
+## A basis conversion by dot products
+Let q1=(0,1), q2=(−1,0), so Q=[[0,−1],[1,0]]. A physical vector p=(2,3) has coordinates in the new basis c=Qᵀp=(3,−2). Check by rebuilding: 3q1−2q2=(2,3). If instead Q acts actively on p, the result is (−3,2). Same matrix, different interpretation; active and passive are inverse operations for a fixed orientation.
+An orthogonal matrix has determinant ±1. The plus case is a proper rotation; minus represents an improper orthogonal transformation that reverses handedness. For an m×n matrix with orthonormal columns but m>n, QᵀQ=I but QQᵀ is a projection, not a full identity. This is important in thin SVD and QR decompositions.
+## Why transposing a rotation undoes it
+Let the two columns of a planar rotation be r₁ and r₂. The output is x r₁+y r₂. Dot it with r₁: the result is x times the length squared of r₁ plus y times the dot product between r₁ and r₂. Since they are unit and perpendicular, that becomes x. Dot it with r₂ and get y. Stacking these two dot products gives the original input; stacking r₁ᵀ and r₂ᵀ as rows gives Rᵀ. Thus RᵀR acts as identity for every vector. No trigonometric identity beyond orthonormality is needed. In 3D, repeat the same argument for three columns. Contrast this with axes (2,0) and (0,1): the dot product with the first column multiplies the original x by four, not one. This is precisely why transpose is not generally inverse. Orthogonality also preserves the dot product between any two transformed vectors, and therefore their lengths and angles. A reflection is orthogonal too; the determinant distinguishes a reflection from a proper rotation.
+?? Why is the transpose of a rotation matrix the inverse? || Its columns are an orthonormal basis, so their Gram matrix RᵀR equals I.
+?? Is diag(−1,1,1) orthogonal? Is it a proper rotation? || Yes orthogonal; no, determinant −1 makes it a reflection.
+?? If p=Qc, how do you recover c? || Multiply by Qᵀ, since QᵀQ=I.
+@@ 17
+## Find directions that a matrix does not turn
+Stretch a sheet of rubber horizontally by three and vertically by one. An arrow along either axis stays on its own line; a diagonal arrow generally changes direction. Such invariant directions are eigenvectors. A nonzero vector v is an eigenvector of a square matrix A if Av=λv. The scalar λ is the eigenvalue: stretching, shrinking, reversal or collapse along that direction. An eigenvector can be rescaled without changing its eigenvalue.
+:: (A−λI)v=0
+:: det(A−λI)=0 for a nonzero solution
+For A=[[3,0],[0,1]], det(A−λI)=(3−λ)(1−λ). The roots are 3 and 1. Their eigenvectors are the x and y axes. For A=[[2,1],[1,2]], the vectors (1,1) and (1,−1) have eigenvalues 3 and 1 respectively. Multiplying by A verifies both. The stretching axes may therefore be diagonal rather than standard axes.
+## Why symmetry is special
+Real symmetric matrices have real eigenvalues and admit an orthonormal eigenbasis. Covariance matrices are symmetric positive semidefinite, so eigenvalues are nonnegative and describe variances along principal directions. A covariance ellipse elongates along the eigenvector with the greatest eigenvalue. If eigenvalues coincide, the corresponding eigenspace has no unique individual axis. General matrices need not have real eigenvalues or a complete eigenbasis; a 90° 2D rotation has no real nonzero invariant direction.
+In computer vision, PCA finds dominant point-cloud directions using covariance. The smallest-variance direction of a locally flat point cloud approximates a surface normal. Use np.linalg.eigh for symmetric covariance; np.linalg.eig is for general square matrices.
+?? Verify that (1,−1) is an eigenvector of [[2,1],[1,2]]. || Multiplication gives (1,−1), eigenvalue 1.
+?? Can an eigenvector be the zero vector? || No; zero satisfies Av=λv for every λ and conveys no direction.
+?? What if covariance eigenvalues are equal? || No unique preferred axis in the corresponding eigenspace; the covariance is isotropic there.
+@@ 18
+## Every linear map can be broken into three simpler maps
+Imagine a circular rubber sheet mapped to an ellipse. There are special perpendicular input directions that become the ellipse's principal axes. A matrix can first rotate or reflect input coordinates, then stretch along perpendicular axes, then rotate or reflect the output. This is singular value decomposition (SVD), and it works even when A is rectangular or singular.
+:: A = U Σ Vᵀ
+V's columns are right singular vectors (input directions); U's columns are left singular vectors (output directions). Σ is rectangular diagonal in a full SVD, with nonnegative singular values. For σ_i>0, Av_i=σ_i u_i. Because U and V are orthogonal, AᵀA=V ΣᵀΣ Vᵀ. This explains where the singular values come from: they are square roots of eigenvalues of AᵀA. Numerical libraries compute SVD directly rather than necessarily forming AᵀA, which can worsen conditioning.
+## A concrete map
+For A=diag(3,0.5), a unit circle becomes an ellipse of semiaxes 3 and 0.5. Rank is two; condition number is 3/0.5=6. For diag(3,0), the circle collapses to a segment. The right singular vector e2 is a null direction. If you solve Ax≈0 while requiring ||x||=1, express x in the V basis. Its squared output length is Σ σ_i² c_i². Minimize by placing all weight in the smallest-singular-value direction, including an exact null direction when present.
+## Why it unlocks 3D vision
+Homography, fundamental matrix estimation and triangulation use homogeneous linear systems Ax=0. SVD identifies the direction satisfying constraints as closely as possible under unit norm. Be careful with underdetermined matrices: a reduced SVD of an 8×9 matrix can omit the exact ninth right-null vector; use full_matrices=True when needed. For least squares, the pseudoinverse replaces nonzero σ by 1/σ, discarding or regularizing tiny singular values to avoid excessive noise amplification.
+## Follow one vector through the three SVD factors
+Think of a vector whose coordinates are (1,1) in the right singular-vector basis. First Vᵀ converts the original vector to those coordinates. Then Σ stretches the first component by σ₁ and the second by σ₂; for singular values 4 and 1, the intermediate vector becomes (4,1). Finally U expresses those components along the output basis directions. It changes directions but does not change the resulting length. The length is sqrt(17). If the smaller singular value is changed to 0.01, the second direction becomes almost invisible. Recovering its original coefficient requires multiplying the noisy measured component by 100. That is why inverting a tiny singular value amplifies noise. The same logic applies to triangulation and bundle adjustment: a small singular value may identify a direction in parameter space that changes the measured images very little. When using np.linalg.svd, remember that NumPy returns Vh, not V. Its last row is the last right singular vector transposed. The singular values are normally returned in descending order; verify the dimensions and whether the matrix is underdetermined before taking the last row.
+?? What is the rank of diag(5,2,0)? || Two. There are two nonzero singular values.
+?? Why does the last right singular vector solve min ||Ax|| with ||x||=1? || It places the unit input entirely along the weakest stretching direction.
+?? What is the difference between eigenvalues and singular values? || Eigenvalues describe invariant directions of square maps and may be negative or complex. Singular values describe nonnegative stretch magnitudes and apply to rectangular maps.
+@@ 19
+## A derivative measures sensitivity
+A speedometer measures change of position per unit time, not position itself. A derivative is the limiting ratio of output change to input change. For f(x)=x², compare f(x+h) to f(x). Expand (x+h)²=x²+2xh+h², subtract x² and divide by h. As h approaches zero, the extra h vanishes and the slope is 2x.
+:: f'(x) = lim[h→0] (f(x+h)−f(x))/h
+:: d(x²)/dx = 2x
+A partial derivative changes one variable while holding the others fixed. For f(x,y)=x²+3xy, the x derivative is 2x+3y and the y derivative is 3x. The gradient is the column vector of partial derivatives. At (2,1), ∇f=(7,6). A tiny displacement (0.01,0) increases f by about 0.07. Its steepest local increase per unit Euclidean step is in the gradient direction; negative gradient is a descent direction when nonzero.
+## Differentiate the camera equation
+For u=fx X/Z+cx, hold X fixed. Differentiating 1/Z gives −1/Z². Therefore ∂u/∂Z=−fx X/Z². At fx=800, X=1, Z=4, the derivative is −50 px/m. Increasing depth by 0.1 m predicts a −5 px shift; actual offset changes from 200 to 195.122, about −4.878 px. The derivative is a local approximation, not a finite-distance law.
+The chain rule links nested functions: d(f(g(x)))/dx=f'(g(x))g'(x). Camera projection after rotation and translation is a composition of functions; later its Jacobian is a product of their Jacobians. Finite differences provide a useful numerical check of analytic derivatives, but tiny h can cause cancellation and large h causes truncation error.
+?? For f(x,y)=2x²+y², find the gradient at (1,3). || (4,6).
+?? If ∂u/∂Z=−50 px/m, estimate the change for ΔZ=0.02 m. || −1 pixel locally.
+?? Does zero gradient guarantee a minimum? || No; it may indicate a maximum, saddle or flat region. Inspect curvature or the objective.
+@@ 20
+## One derivative is not enough for a camera
+A camera accepts three coordinates and returns two pixel coordinates. Each output responds to changes in each input. A Jacobian arranges all these partial derivatives in a matrix. Rows correspond to outputs and columns to inputs. For u=fx X/Z+cx and v=fy Y/Z+cy, differentiate each with respect to X,Y,Z.
+:: J = [[fx/Z,0,−fx X/Z²],[0,fy/Z,−fy Y/Z²]]
+:: π(X+δX) ≈ π(X) + J δX
+At fx=fy=800, X=1,Y=0.5,Z=4, J=[[200,0,−50],[0,200,−25]] px/m. A displacement (0.01,0,0.02) predicts (2−1,−0.5)=(1,−0.5) px. Compute the exact projection at both points and compare; the discrepancy is second order for small smooth perturbations. This is first-order Taylor expansion. A Jacobian is not a fixed transform for all points; it depends on where you linearize.
+## From sensitivity to estimation
+If a predicted pixel is wrong, you can use the Jacobian to find which small change in pose or 3D point might fix it. Stack many residuals into a vector r and their Jacobians into rows of J. Solve Jδ≈−r in least squares, update parameters, then recompute. This becomes Gauss–Newton. The chain rule for column vectors is J_f∘g=J_f J_g, with dimensions providing a check. For covariance, JΣJᵀ approximates uncertainty of the output.
+A central difference for column j is (f(x+h e_j)−f(x−h e_j))/(2h). Compare analytic and numerical J at several valid points. Do not test at zero depth or across discontinuities. In rotation estimation perturb orientation locally, rather than changing one arbitrary matrix entry.
+?? What is the Jacobian shape for 20 pixel correspondences and 6 pose parameters? || 40×6: two residual components per correspondence.
+?? Why is ∂u/∂Y zero for a zero-skew pinhole camera? || Horizontal projection depends only on X and Z under that model.
+?? Why relinearize after an update? || The approximation is local; the derivative changes at the new state.
+@@ 21
+## Construct a rotation from moving axes
+A rigid rotation turns an object without changing any distances or angles. Start in 2D. Rotate e_x=(1,0) through θ: it becomes (cosθ,sinθ). Rotate e_y=(0,1): it becomes (−sinθ,cosθ), a perpendicular unit arrow. Put these arrows in matrix columns. This is not a memorized sign pattern: it is the definition of a linear map through its basis images. Extending it to a rotation around z leaves e_z unchanged.
+:: Rz(θ) = [[cosθ,−sinθ,0],[sinθ,cosθ,0],[0,0,1]]
+:: Rz(90°)(2,1,3)ᵀ = (−1,2,3)ᵀ
+Length squared before is 4+1+9=14; afterward 1+4+9=14. Multiplying RᵀR gives identity because each column has norm one and every pair is perpendicular. The determinant is cos²θ+sin²θ=1. Around x and y use the same right-hand rule: axis unchanged, other basis directions rotate in their plane.
+## Why nine numbers describe only three degrees of freedom
+A general 3×3 matrix has nine independent entries. A rotation has constraints: three unit-length columns and three pairwise perpendicular dot products, six independent constraints locally. The first unit arrow has two freedom parameters (a direction on a sphere); the second unit arrow perpendicular to the first has one (a circle); the third is fixed as their cross product once right-handedness is required. Thus 2+1=3 continuous degrees of freedom. det=+1 selects the proper connected component, rather than imposing a seventh continuous constraint. All proper rotations form SO(3).
+To validate R numerically, test R.T @ R≈I and det(R)≈1. A slightly noisy matrix may not be a valid rotation. SVD can project it to the nearest proper rotation in Frobenius norm using a determinant correction. Do not independently normalize columns and assume they become perpendicular.
+## Walk through the three axes one at a time
+Imagine holding a phone flat and rotating it about a vertical line through its center. The vertical axis does not change. Only the two horizontal basis arrows rotate. Next rotate it about its horizontal x axis: the x axis stays fixed, and the y and z axes rotate in their plane. A positive y-axis rotation rotates the z axis toward x and x toward negative z. This sign pattern follows the right-hand rule, rather than a memorized arrangement of sine and cosine. Use a physical object and point your right thumb along the positive axis; your fingers curl toward the positive rotational direction. For a rotation about z by 90 degrees, the first column is (0,1,0), the second (−1,0,0), and the third (0,0,1). Applying this matrix to the vector (2,1,3) means two copies of column one plus one of column two plus three of column three, giving (−1,2,3). If instead you keep the object fixed and rotate the coordinate axes by the same amount, its new coordinates use the inverse. This active/passive distinction explains many sign bugs in computer vision. A useful diagnostic is to transform a single basis vector and check if it points where you physically expect, before testing any arbitrary 3D point.
+## Explain the degrees of freedom in an interview
+The nine entries are a representation, not nine freely adjustable physical parameters. Pick a direction for the first column: on a sphere, two angles suffice. Then pick a perpendicular direction for the second: it lies on a circle, so only one angle remains. The third column follows from the cross product. This construction also makes clear why setting just one matrix entry arbitrarily can invalidate a rotation: the constraints couple the entries. The determinant condition chooses the handedness. This argument is more intuitive than simply saying nine minus six equals three.
+?? Why isn't any determinant-one matrix a rotation? || A shear or anisotropic volume-preserving scale can have determinant one without preserving angles or lengths.
+?? Rotate (1,0,0) by +90° about z in a right-handed frame. || (0,1,0).
+?? How many degrees of freedom does a 3D rigid pose have? || Six: three rotation and three translation.
+@@ 22
+## Euler angles are a recipe, not three independent matrix entries
+Think of an aircraft: roll, pitch and yaw describe rotations about axes. A sequence of three elemental rotations can describe every 3D orientation, but changing the order generally changes the result. Adopt the explicit convention R=Rz(ψ) Ry(θ) Rx(φ) for column vectors: apply Rx first, then Ry, then Rz, interpreted as rotations about fixed axes; equivalently a suitable reversed intrinsic-axis description. Other software may use other conventions, so labels alone are insufficient.
+:: Rx(φ) = [[1,0,0],[0,cφ,−sφ],[0,sφ,cφ]]
+:: Ry(θ) = [[cθ,0,sθ],[0,1,0],[−sθ,0,cθ]]
+:: R = Rz(ψ) Ry(θ) Rx(φ)
+Apply Rx(90°) then Rz(90°) to e_y: Rx sends it to e_z; Rz leaves it there. Reverse the order: Rz sends it to −e_x, and Rx leaves −e_x. These are different physical results. Rotation matrices do not commute except in special cases, such as rotations about the same axis.
+## Gimbal lock: a representation singularity
+For the above yaw-pitch-roll convention, at θ=90°, the formula depends on a combination of roll and yaw, not on each independently. The physical orientation is perfectly valid; the coordinate description is locally redundant. Imagine two nested gimbal axes lining up, so two knobs turn around the same effective axis. Euler angle rates then cannot represent all angular velocity directions with a nonsingular local map. Quaternions and local rotation-vector updates avoid this particular singularity, but still need normalization or careful manifold handling.
+Use scipy.spatial.transform.Rotation with explicitly chosen axis convention and degrees=True if passing degrees. Verify by transforming a known basis vector, rather than trusting a sequence name. Uppercase and lowercase axis sequences in SciPy distinguish intrinsic and extrinsic rotations.
+?? Does gimbal lock mean the rigid body loses physical freedom? || No. It is a singularity of the chosen Euler coordinates.
+?? Why not average Euler angles 179° and −179° arithmetically? || The mean 0° ignores wraparound; the orientations are both near 180°.
+?? Are yaw-pitch-roll values universal across libraries? || No. Specify order, frame convention, units and active/passive interpretation.
+@@ 23
+## Rotate around an arbitrary axis by decomposing a vector
+Choose a unit axis k. Any vector v splits into a parallel part v_parallel=k(k·v) and perpendicular part v_perp=v−v_parallel. A rotation about k leaves the parallel part unchanged. In the perpendicular plane, v_perp rotates like a 2D arrow. The vector k×v is perpendicular to both, has the length of v_perp and points in the positive rotation direction. This gives a geometric derivation of Rodrigues' formula.
+:: v_rot = v_parallel + cosθ v_perp + sinθ (k×v)
+:: v_rot = v cosθ + (k×v) sinθ + k(k·v)(1−cosθ)
+For k=(0,0,1), v=(2,0,3), θ=90°, k·v=3 and k×v=(0,2,0), so the answer is (0,2,3). The z component is unchanged; length is preserved. In matrix form R=I+sinθ[k]×+(1−cosθ)[k]×². A rotation vector ω=θk combines axis and angle into three components; its norm is the angle in radians. When ω=0, return identity without dividing by its norm.
+## Link to exponential maps
+For small θ, sinθ≈θ and 1−cosθ≈θ²/2. Thus R≈I+θ[k]×. More exactly, the matrix exponential exp([ω]×) gives the Rodrigues rotation. This is a bridge between vector-space calculus and the curved rotation manifold. Updating by exp([δ]×)R or R exp([δ]×) preserves the group; the sides correspond to different perturbation frames. A principal rotation vector has ambiguities around angle π, so it is not a globally unique unrestricted coordinate chart.
+?? What happens to v parallel to k? || It stays unchanged, because the perpendicular part and cross product vanish.
+?? Why normalize the axis? || Rodrigues' formula assumes ||k||=1; otherwise the projection and sine term have incorrect magnitudes.
+?? What is the first-order action on v for small ω? || v+ω×v, with errors of second order.
+@@ 24
+## A quaternion packages an axis and angle
+A unit quaternion stores a three-component vector part and one scalar part. Use the convention q=(x,y,z,w), matching SciPy. For unit rotation axis k and angle θ, vector part is k sin(θ/2), scalar part cos(θ/2). Its squared norm is sin²(θ/2)+cos²(θ/2)=1, so four stored numbers with one constraint give three continuous freedoms. The half-angle is necessary because the rotation acts by multiplying a pure-vector quaternion on both sides.
+:: q = (k sin(θ/2), cos(θ/2))
+:: q⁻¹ = (−q_vector, q_scalar) for unit q
+:: (v_rot,0) = q ⊗ (v,0) ⊗ q⁻¹
+Quaternion multiplication for (a,s) and (b,t) yields vector part sb+ta+a×b and scalar st−a·b. Its cross term makes composition order matter. For θ=90° about z, q=(0,0,√0.5,√0.5). Apply it to e_x and the result is e_y. Both q and −q give the same rotation, because both signs cancel in the two-sided product. This is the double cover of SO(3).
+## Interpolation and numerical issues
+Linearly averaging q and −q gives zero, which is not a rotation. Before interpolation, choose signs consistently (flip one if their dot is negative), and use spherical interpolation or normalized interpolation as appropriate. Unit quaternions avoid Euler gimbal lock but do not remove all representation issues; their sign is ambiguous and unconstrained additions can leave the unit sphere. After integration, renormalize or use a rotation library's composition methods. Some libraries store w first, so check the order explicitly.
+?? What quaternion represents identity in xyzw order? || (0,0,0,1), or its negative.
+?? Why do four quaternion components not mean four rotational degrees of freedom? || Unit norm removes one continuous freedom; the double cover adds discrete ambiguity.
+?? Why can quaternion component subtraction be a bad orientation error? || q and −q represent the same orientation, yet their component distance is large.
+@@ 25
+## Combine rotation and translation without losing frame meaning
+Let a camera center in world coordinates be Cw. Its axes relative to world form the columns of Rwc. A point in camera coordinates Xc becomes Xw=Rwc Xc+Cw. To express a world point in the camera frame, subtract the camera center first, then rotate into camera axes using Rwcᵀ. Thus Rcw=Rwcᵀ and tcw=−Rcw Cw.
+:: Xc=Rcw Xw+tcw = Rcw(Xw−Cw)
+:: Cw=−Rcwᵀ tcw
+The translation stored in world-to-camera extrinsics is not the camera's world position. For aligned axes and Cw=(1,0,0), a point Xw=(3,0,5) has Xc=(2,0,5); tcw=(−1,0,0). If the camera axes rotate, the translation also changes basis.
+## Why add a fourth coordinate?
+Translation is affine, so a 3×3 matrix alone cannot encode it. Append a one to a point; the extra column can then multiply that one to add t. A homogeneous direction has last component zero, so translation does not affect it. The last row keeps the homogeneous scale unchanged for rigid transforms.
+:: T_ab = [[R_ab,t_ab],[0,0,0,1]]
+:: T_ab⁻¹ = [[R_abᵀ,−R_abᵀ t_ab],[0,0,0,1]]
+:: T_ac = T_ab T_bc
+Multiplying two block matrices gives rotation R_ab R_bc and translation R_ab t_bc+t_ab. This explains why translations cannot simply be added if frames are rotated. SO(3) consists of proper rotations; SE(3) consists of rigid transforms with rotations in SO(3) and arbitrary 3D translations. Six freedoms, sixteen stored entries. Frame subscripts are a reliable way to prevent wrong multiplication order.
+## Track the origin through a chain of transforms
+Suppose a robot camera is mounted 0.2 m forward of the robot origin and the robot origin is 5 m forward of the world origin, with aligned axes. The camera origin is at 5.2 m in world coordinates. But to describe a world point at 8 m in camera coordinates, subtract 5.2 m; the point is 2.8 m ahead. If the robot rotates, the mount offset rotates with it before being added to the world translation. Simply adding the two translations as if they were expressed in the same frame becomes wrong. Homogeneous transformations solve this bookkeeping: their multiplication implements both rotation of the inner translation and addition of the outer translation. Read the labels T_ab T_bc as a chain from c to b to a; the repeated b is the intermediate coordinate frame. If the labels do not match, stop and inspect the direction of each transform. This is the most reliable technique for debugging camera-to-world and world-to-camera poses, especially when a SLAM library and a rendering library use different conventions.
+?? Why is the last homogeneous component of a displacement zero? || A displacement is the difference of two points (1−1=0); translation cancels.
+?? If Xc=RXw+t, what is Xw? || Rᵀ(Xc−t) for a proper rotation.
+?? Find the world camera center for R=I,t=(2,0,0). || Cw=(−2,0,0), not (+2,0,0).
+@@ 26
+## Follow the light ray
+Imagine a cardboard box with a tiny hole. Light from a point passes through the hole and reaches the opposite wall. A real pinhole produces an inverted image; mathematical camera diagrams usually put a virtual image plane in front of the center to avoid inversion. Use camera coordinates X right, Y down, Z forward. Put the virtual plane at z=f, and connect the origin to a visible 3D point (X,Y,Z) with Z>0. Every position along the ray is a positive multiple of that point.
+## Derive projection by intersecting a plane
+A point along the ray is λ(X,Y,Z). At the virtual plane, its third component must equal f. Therefore λ=f/Z. The intersection has coordinates (fX/Z,fY/Z,f). Divide by f to obtain the normalized image plane z=1. If focal length is in pixels, convert directly to pixel offsets.
+:: x=X/Z, y=Y/Z
+:: u=fx x+cx, v=fy y+cy (zero skew)
+For X=1, Y=0.5, Z=4 m, fx=fy=800 px, cx=320,cy=240, x=0.25,y=0.125. Pixel=(520,340). Move the point to twice the depth while retaining X,Y: pixel=(420,290). Scale all three coordinates by two instead: pixel remains (520,340). This is perspective, not orthographic projection (which does not divide by Z).
+## Why depth disappears
+The mapping takes three numbers to two. Every point on a forward ray projects identically. No deterministic inverse can recover arbitrary depth from a single pixel without additional information. At Z=0 the model is undefined; Z<0 lies behind the camera and is not a visible forward projection, even if algebra returns finite numbers. A finite sensor also clips points outside its pixel bounds. Occlusion determines whether a projected point is actually seen.
+## Two triangles and the meaning of focal length
+The horizontal coordinate X is not the same as the horizontal pixel u. X measures a physical lateral displacement; u identifies a location on the sensor's pixel grid. The normalized coordinate X/Z measures a viewing direction. It has no units, and its angle from the optical axis has tangent X/Z in a horizontal slice. Multiplying by an effective focal length measured in pixels converts that slope to a displacement on the image. To see how a camera with a physical focal length of 4 mm can have an effective focal length of 800 pixels, suppose each pixel is 0.005 mm wide: 4/0.005=800. A camera with smaller pixels can therefore have a larger focal length in pixel units even with the same lens. The principal point shifts the coordinate origin from the optical axis to a location in the image grid. A point on the optical axis projects to the principal point regardless of its positive depth. This helps debug the projection code. For a camera that sees behind or at its center, the simple forward-facing pinhole model does not give a valid visible pixel. You should check depth and image bounds explicitly.
+?? Project (2,0,8) with fx=400,cx=320. || u=400×2/8+320=420 px.
+?? Why does a far object appear smaller? || Its angular size decreases; projected lateral differences are scaled by inverse depth for a frontoparallel object.
+?? What is the normalized ray of pixel at the principal point? || (0,0,1) in the undistorted zero-skew camera model.
+@@ 27
+## What the camera itself contributes
+Two cameras at the same position can produce different pictures. A longer focal length produces greater magnification, a different sensor resolution changes pixel scale, and the optical axis may hit the sensor off its geometric center. Intrinsics specify these internal geometric properties, not where the camera is located. The calibration matrix maps normalized coordinates to homogeneous pixel coordinates.
+:: K = [[fx,s,cx],[0,fy,cy],[0,0,1]]
+:: [u,v,1]ᵀ = K[x,y,1]ᵀ
+:: u=fx x+s y+cx; v=fy y+cy
+Here fx=f_mm/pixel_pitch_x, if focal length and pixel pitch are in consistent units. A 4 mm lens with 0.005 mm pixel pitch gives fx=800 px. The principal point (cx,cy) is the optical-axis intersection, not always the image center. Skew s accounts for nonorthogonal pixel coordinate axes and is usually modeled as zero for modern sensors. Distortion is additional to this ideal K model.
+## Change resolution without changing optics
+Suppose K has fx=800,fy=800,cx=320,cy=240 for a 640×480 image. Resize both axes by 0.5; ideal continuous pixel coordinates scale accordingly, so fx=400,fy=400,cx=160,cy=120. Exact software pixel-center conventions can introduce half-pixel offsets; account for them if needed. A crop beginning at (100,50) shifts the principal point to (220,190), with unchanged focal lengths when not resized. A crop followed by scaling combines the transformations.
+For centered principal point and no distortion, horizontal field of view is approximately 2 atan(W/(2fx)), assuming image width W. Increasing fx narrows the field of view; it does not move the camera. For fx=800,W=640, the horizontal FOV is about 43.6°. The intrinsics used to project must match the actual processed image dimensions.
+?? If a 1280×960 image is resized to 640×480, what happens to fx? || It halves in the simple coordinate scaling model.
+?? Does focal length in pixels have units of meters? || No. It represents pixel scale of angular projection; physical focal length can be converted using pixel pitch.
+?? Why is the principal point added? || Normalized coordinates are measured about the optical axis, while pixel indices use an image origin.
+@@ 28
+## Walk from world to camera to image
+Imagine a landmark on a road and a moving vehicle-mounted camera. Its world coordinates are defined by a fixed map. The camera measures relative coordinates in its own frame. First subtract its world center C; then express the displacement in camera axes. The world-to-camera rotation R and translation t encode this as Xc=RXw+t, where t=−RC. Then intrinsics and perspective division produce pixel coordinates. These are separate operations with different physical meanings.
+:: Xc = R Xw + t
+:: p_h = K Xc = K[R|t][Xw,Yw,Zw,1]ᵀ
+:: (u,v) = (p_h[0]/p_h[2],p_h[1]/p_h[2])
+Take R=I, C=(1,0,0), Xw=(3,1,5). Xc=(2,1,5). With fx=fy=500,cx=320,cy=240, p_h=(2600,1700,5) and pixel=(520,340). If the camera moves right by another meter, Xc=(1,1,5) and u=420. The landmark stays fixed; its pixel moved left. The projection matrix P is 3×4, with 3×3 K multiplying the 3×4 extrinsic block.
+## Frame and shape debugging
+A camera-to-world pose T_wc from a robotics system is the inverse of the world-to-camera transform needed here. For a set of N row-stored points Xw, compute Xc=Xw @ R.T+t, then p=Xc @ K.T; divide p[:,:2] by p[:,2:3]. Validate positive depth before division. Check units for t and Xw, and verify the transformation of the camera center: it should map to (0,0,0). Test with R=I and a point on the optical axis before more complex cases. Do not apply distortion twice if points are already undistorted.
+## A numerical checklist before using OpenCV
+For the example in this chapter, camera center C=(1,0,0) and the rotation is identity. First calculate the displacement from C to the landmark by subtracting coordinates: (3−1,1−0,5−0)=(2,1,5). Next divide lateral coordinates by depth: 2/5=0.4 and 1/5=0.2. Multiply by the focal lengths: 200 and 100 pixels. Finally add the principal point: 520 and 340 pixels. This decomposition is exactly equivalent to multiplying by K first and dividing the homogeneous result by depth, but the separate steps expose what each parameter does. Changing focal length scales the offsets around the principal point. Changing camera center changes the relative 3D position. Changing rotation changes which direction is considered forward. Changing the principal point shifts every ideal pixel uniformly. If your result is wildly incorrect, test each operation independently. Do not alter both the camera center and its extrinsic translation independently: t is determined by R and C. If the input already uses camera coordinates, you do not need to apply the extrinsic transform again.
+?? If R=I and t=(−2,0,0), where is the camera center? || (2,0,0) in the world.
+?? Does K transform world coordinates directly? || No. First use extrinsics to convert world coordinates into the camera frame.
+?? Why is the last coordinate of p_h equal to Zc? || The third row of the ideal K is (0,0,1).
+@@ 29
+## A pixel is a direction, not a 3D position
+Take a pixel (u,v) and remove the principal point and pixel-scale factors. The normalized coordinates give the slope of a light ray relative to the optical axis. With full K, multiply the homogeneous pixel by K⁻¹ to obtain the direction d=(x,y,1). For a distortion-corrected pixel this ray passes through the camera center. All positive multiples produce the same ideal image location.
+:: d=K⁻¹[u,v,1]ᵀ
+:: Xc=Z d (when depth means camera z)
+:: Xc=range × d/||d|| (when depth means Euclidean range)
+With fx=fy=800,cx=320,cy=240 and pixel (480,320), d=(0.2,0.1,1). For Z=5, Xc=(1,0.5,5). Range is sqrt(1+0.25+25)≈5.123 m. If the sensor instead reports range 5 m, multiply d by 5/sqrt(1.05), yielding approximately (0.976,0.488,4.880). The difference grows away from the image center. Use the depth convention documented for your dataset or device.
+## Put the ray in the world
+For camera-to-world rotation Rwc and center Cw, ray points satisfy Xw=Cw+λRwc d. The origin is Cw; rotating a direction does not translate it. If you have a known plane, solve the intersection from chapter 10. If you have a second calibrated camera, triangulate the two rays. Without either, there is an entire continuum of possible points. A learned monocular depth network supplies estimates based on learned scene priors, not a unique geometric inverse of a pixel.
+?? Back-project the principal point at Z=3. || (0,0,3) in the ideal camera frame.
+?? If the camera center is (1,0,0) and Rwc=I, what is the world point for Xc=(0,0,3)? || (1,0,3).
+?? Why should you undistort before K⁻¹? || The distorted pixel is not generally on the ideal pinhole projection ray specified by K.
+@@ 30
+## Why straight lines bend in images
+A pinhole model assumes perfect ray geometry. Real lenses introduce systematic deviations: a straight building edge may bow outward or inward. Radial distortion depends on distance from the optical axis; tangential distortion models certain decentering effects. Calibration estimates coefficients under a selected lens model. Wide-angle and fisheye lenses may need a different model from the common perspective model.
+Start with undistorted normalized coordinates x,y. Define r²=x²+y². A polynomial radial factor modifies both components equally, so the direction from the center stays the same but radius changes. Add tangential terms for a common Brown–Conrady-type model.
+:: L=1+k1 r²+k2 r⁴+k3 r⁶
+:: xd=xL+2p1 xy+p2(r²+2x²)
+:: yd=yL+p1(r²+2y²)+2p2 xy
+For x=0.5,y=0,r²=0.25,k1=−0.2 and other terms zero, L=0.95; xd=0.475. At fx=800, the radial pixel offset drops from 400 to 380 px. Near the center r² is tiny; farther out the effect grows. For this forward-model convention negative k1 initially shrinks radius. Do not generalize sign from another library's inverse model.
+## Undistortion is an inverse problem
+Given distorted coordinates, you must find ideal coordinates whose forward distortion yields the observation. Dividing by a radial factor computed from the distorted radius is not generally exact; use iterative inversion or a calibrated library. For images, resampling uses inverse mapping to avoid holes and may introduce interpolation artifacts or cropping. For point correspondences, cv2.undistortPoints can return normalized coordinates unless a projection matrix is provided. Avoid applying K⁻¹ again to already normalized output.
+?? At the optical axis, what is radial distortion in this model? || Zero displacement, because r²=0 and x=y=0.
+?? Why can lens distortion create epipolar estimation errors? || Ideal epipolar lines assume pinhole coordinates; distorted points violate that model.
+?? Can any fisheye lens be accurately modeled by one k1? || No. Select and validate a suitable projection and distortion model.
+@@ 31
+## Compare a prediction with an observation
+A calibrated camera predicts where a known 3D point should appear. A feature detector measures where it actually appears. Their difference is the reprojection residual, measured in pixels when using pixel coordinates. A residual has two components and can be positive or negative; its norm is the distance between predicted and measured pixel positions. Reprojection is the act of projecting an estimated 3D structure or pose back into the image, not of estimating depth.
+:: r_i = π(K,R,t,X_i)−z_i
+:: E=Σ ||r_i||²
+:: RMS_point=sqrt(E/N)
+If predicted=(103,104), observed=(100,100), residual=(3,4), distance=5 px and squared error=25 px². If two points have squared errors 25 and 9, RMS per point is sqrt(34/2)≈4.123 px. RMS per scalar component instead uses denominator 2N, so specify which convention you report. Squaring makes large errors influence fitting disproportionately.
+## Why minimizing error can estimate pose
+Changing the camera pose changes all predicted pixels. With known 3D points, find R,t that make those predictions agree with observations. With unknown 3D points, jointly refine poses and landmarks (bundle adjustment). Linearize residuals r(θ+δ)≈r+Jδ; solve a small update and recompute. Pixel noise, calibration errors, wrong matches and unmodeled distortion all affect residuals. A low training reprojection error is not proof of accurate 3D geometry: scale ambiguities, degeneracy and overfitting can produce low error with wrong parameters. Validate held-out views and physical quantities.
+?? If error components are (−6,8), what is their norm? || 10 pixels.
+?? Why can an outlier dominate squared loss? || Doubling its residual multiplies its loss by four.
+?? Why not measure residual directly in meters for every image observation? || The observation is a pixel; mapping it into meters requires geometry and often depth, and would change the statistical weighting.
+@@ 32
+## Estimate the camera from a known pattern
+A checkerboard is useful because its corner positions are known in a target coordinate frame. Capture images from multiple orientations, detect corresponding corners and compare measured pixels to predictions. The unknowns include K, distortion parameters and a separate pose for each view. A good calibration uses a wide spread of image positions, different tilts and distances, and sharp images. Repeated identical frontoparallel views provide little additional information about some parameters.
+For a plane at target z=0, the projection simplifies to a homography H~K[r1 r2 t]. Let h1,h2 be its first columns. Since rotation columns r1,r2 are perpendicular and equally long, applying K⁻¹ yields orthogonal vectors with equal norms.
+:: B=K⁻ᵀ K⁻¹
+:: h1ᵀ B h2=0
+:: h1ᵀ B h1−h2ᵀ B h2=0
+Each view yields two linear constraints on the symmetric B, up to scale. Several sufficiently diverse views permit an initial estimate of K, followed by recovery of poses and nonlinear refinement including distortion. This is the intuition behind planar calibration methods; it assumes correct correspondences and a suitable model. Do not mistake an individual homography for the full 3D camera matrix.
+## Physical calibration practice
+Print a planar checkerboard of known square size; measure the actual spacing. In OpenCV, object points might be (i*s,j*s,0); image points come from corner detection. Pass the actual image size to calibrateCamera. Incorrect square size scales the estimated translations and recovered metric distances while often leaving intrinsics unchanged in ideal conditions. Inspect residual vectors across the image: systematic patterns indicate model mismatch. Evaluate on a held-out image and keep calibration resolution/cropping consistent.
+?? Why tilt the checkerboard rather than only translate it? || Tilt introduces varied projective constraints and improves observability of intrinsics.
+?? Does a calibration require known physical size to estimate focal length in pixels? || Relative planar geometry can determine intrinsics under suitable conditions; known metric size is needed for metric extrinsic translation scale.
+?? What is one sign of a bad model despite small average RMS? || Structured residuals at image edges, poor held-out accuracy or implausible estimated parameters.
+@@ 33
+## Represent a projective point without choosing its scale
+Ordinary 2D points use (u,v). Homogeneous coordinates append a scale w and represent the point by (a,b,w) with w≠0, meaning (a/w,b/w). Any nonzero scaling of the entire triplet denotes the same point. Thus (2,4,2), (1,2,1) and (−3,−6,−3) represent (1,2). The all-zero vector is not a valid homogeneous point. Adding a coordinate lets translations and projective maps act as linear matrix operations before dehomogenization.
+:: x_h ~ λ x_h, λ≠0
+:: (u,v)=(a/w,b/w)
+A line can be represented by l=(A,B,C), with incidence lᵀx=0, equivalent to Au+Bv+C=0 for w=1. Two distinct points define a line l=x1×x2. Two distinct lines intersect at x=l1×l2. For example, x=2 has l=(1,0,−2), y=3 has l=(0,1,−3). Cross them to obtain (2,3,1). Parallel Euclidean lines intersect at a homogeneous point with w=0, called a point at infinity; it encodes direction rather than a finite address.
+## Why projective geometry helps
+A perspective view of a road shows parallel lane boundaries converging at a vanishing point. Homogeneous coordinates handle such directions naturally. A general 3×3 homography can map a point with w=0 to a finite point, depending on the viewpoint. This differs from rigid SE(3), whose fixed last row preserves finite points and directions. When dividing by w, check if it is near zero relative to scale. A numerical solver returning a homogeneous vector with norm one has not necessarily returned w=1; dehomogenize explicitly.
+?? Dehomogenize (6,−3,3). || (2,−1).
+?? Find the line through (0,0,1) and (1,1,1). || Cross gives (−1,1,0), representing y=x.
+?? What does w=0 mean? || A projective point at infinity; it has no finite Cartesian coordinates.
+@@ 34
+## When one 2D transformation can describe an entire image region
+Photograph a flat poster from two viewpoints. Every visible point on that plane is mapped between images by one projective transformation, a homography. A 3×3 invertible H acts on homogeneous points and is defined up to nonzero scale. It has eight degrees of freedom. It preserves collinearity, not necessarily lengths, angles or parallelism. A general nonplanar scene with translated camera cannot usually be explained by one homography, because depth-dependent parallax differs across points. Pure camera rotation is an important exception for ideal calibrated cameras.
+:: x' ~ Hx
+:: u'=(h11 u+h12 v+h13)/(h31 u+h32 v+h33)
+:: v'=(h21 u+h22 v+h23)/(h31 u+h32 v+h33)
+Multiply denominators to derive two linear equations in the nine entries of H per match. For instance the first becomes h11 u+h12 v+h13−u'(h31 u+h32 v+h33)=0. Stack two rows per correspondence into A; solve Ah=0 using the last right singular vector with appropriate SVD shape. Four general-position point correspondences give eight independent constraints. Collinear or poorly distributed points do not determine a stable H. Normalize source and destination points for numerical conditioning, solve, then undo normalization.
+## Numerical example and application
+Take H=[[2,0,10],[0,2,20],[0,0,1]]. Point (3,4) maps to (16,28); this is an affine special case. Changing h31 to 0.1 changes the denominator to 1.3, so point becomes approximately (12.308,21.538). The denominator is what creates perspective effects. In document rectification, estimate H from page corners to rectangle corners, then warp using inverse sampling. In RANSAC, compare predicted and observed image points rather than just algebraic equation residuals.
+?? How many general-position pairs are needed for a minimal homography? || Four, giving eight scalar constraints for eight degrees of freedom.
+?? Why does multiplying H by 7 not change its mapping? || The homogeneous numerator and denominator scale equally and cancel.
+?? Can a homography always align a nearby car and distant buildings after camera translation? || No; different depths create parallax that a single plane homography cannot model.
+@@ 35
+## Determine where the camera was when it took a picture
+Perspective-n-Point (PnP) is the inverse of projecting known 3D landmarks. You know landmark coordinates X_i in an object or world frame and their image locations z_i; K and usually distortion are known. The unknown is the six-degree-of-freedom transform R,t that maps 3D coordinates to the camera frame. Think of holding a photo of a known room and moving a virtual camera until all its landmark projections align with the photo.
+:: Xci=R X_i+t
+:: minimize Σ ||π(K,Xci)−z_i||² over R,t
+Each match provides two image coordinates. Three points yield six scalar observations and P3P can generate several candidate poses under general conditions; an additional point can select a candidate. This count does not guarantee a unique solution. Collinearity, symmetry, poor spatial distribution and certain planar configurations cause ambiguities or instability. Different solvers require different minimum point counts. Use robust estimation and positive-depth tests.
+## Understand signs and refine
+With R=I and world point (1,0,4), a camera center C=(0.2,0,0) gives Xc=(0.8,0,4). For fx=800,cx=320, predicted u=480. If an estimate assumes C=0, it predicts 520, a +40 px residual. Increasing C reduces u; the local derivative is −fx/Z=−200 px/m, so a +0.2 m update fixes this simplified residual. Real PnP jointly optimizes six parameters, often starting with a closed-form or minimal solver and refining nonlinear reprojection error. OpenCV solvePnP returns rvec,tvec mapping object points to camera; convert Rodrigues rvec to R and compute center −Rᵀt.
+?? What information distinguishes PnP from triangulation? || PnP knows 3D points and estimates a camera pose; triangulation knows camera poses and estimates 3D points.
+?? Does solvePnP return camera world center directly? || No. It returns object/world-to-camera transform; recover center via −Rᵀt.
+?? Why use solvePnPRansac with noisy matches? || It estimates pose from subsets and rejects inconsistent correspondences before refinement.
+@@ 36
+## Two viewpoints turn a ray search into a line search
+A point in the first image defines an entire 3D viewing ray. From a second camera, every point on this ray projects along a particular image line (for nondegenerate camera geometry). That line is the epipolar line. The baseline joins camera centers; the two centers and the scene point define an epipolar plane. Its intersections with the two image planes are the two epipolar lines. The projection of each camera center into the other image is an epipole, possibly at infinity. Every corresponding epipolar line passes through its epipole.
+In normalized coordinates, let X2=R X1+t and X1=λ1 x1, X2=λ2 x2. Rearrange λ2 x2=λ1 Rx1+t. Thus x2 lies in the span of Rx1 and t. A normal to that plane is t×Rx1. Taking the dot product gives zero.
+:: x2ᵀ(t×Rx1)=0
+:: x2ᵀ [t]× R x1=0
+This one scalar equation constrains a match. It does not identify a unique point along the line. Texture, descriptors or additional views determine correspondence. In rectified parallel stereo, epipolar lines become horizontal, so we search along a row instead of the entire image.
+## A simple parallel-camera example
+Let camera 2 be B meters to the right of camera 1, with aligned axes. R=I,t=(−B,0,0). For X=(1,0.5,4), B=0.2, the normalized projections are (0.25,0.125) and (0.2,0.125). Both y coordinates match. Their x difference is 0.05. If B=0, the camera centers coincide and the translational epipolar constraint becomes identically zero, so there is no stereo baseline for triangulation.
+?? Does an epipolar line supply a unique match? || No. It reduces a 2D search to a 1D constraint.
+?? Why do rectified image rows align? || Rectification transforms epipolar geometry so the corresponding lines are horizontal and corresponding row coordinates agree in the ideal model.
+?? What happens to the epipole for a purely horizontal parallel baseline? || It lies at infinity along the horizontal direction in projective coordinates.
+@@ 37
+## Encode the epipolar plane with a matrix
+The cross product can be written as a matrix, so the previous geometric constraint becomes a compact bilinear equation. Define E=[t]×R for the transform from camera 1 to camera 2. Both inputs are normalized homogeneous image rays, not ordinary pixel coordinates unless K=I. For any correct correspondence, x2ᵀ E x1=0. Multiplying E by a nonzero scale preserves all these zero constraints. Thus metric translation length cannot be recovered from E alone.
+:: [t]×=[[0,−tz,ty],[tz,0,−tx],[−ty,tx,0]]
+:: E=[t]×R
+:: l2=E x1; x2ᵀl2=0
+For t=(−B,0,0), R=I, E=[[0,0,0],[0,0,B],[0,−B,0]]. E x1=(0,B,−B y1), so x2ᵀEx1=B(y2−y1). The equation simply enforces equal normalized vertical coordinates. Because cross product with a nonzero t kills only the direction t, [t]× has rank two; multiplying by R preserves rank. E has two equal nonzero singular values ||t|| and a zero third, giving additional structure beyond an arbitrary rank-two matrix.
+## Recover relative pose
+An essential matrix has five continuous degrees of freedom up to scale: three rotation and two translation direction. A calibrated minimal five-point solver can estimate E from general matches, with multiple candidates possible. SVD-based decomposition yields candidate rotations and translation signs; triangulate and retain a physically valid candidate with points in front of both cameras (cheirality). In pure rotation, E is zero and translation direction is not observable; near-zero parallax also makes recovery unstable. In OpenCV, findEssentialMat and recoverPose require consistent normalized/pixel conventions and correct calibration.
+## Derive the matrix from a physical plane
+The rays from the two camera centers to a scene point lie in a plane with the baseline. Express everything in camera 2. One vector in the plane is the baseline direction t. Another is the rotated first-camera ray R x₁. Their cross product points perpendicular to the plane. The second-camera ray x₂ lies in that same plane, so its dot product with this normal must be zero. Expand that statement using the skew-symmetric matrix that implements cross products, and the resulting expression is x₂ᵀ[t]×R x₁=0. This is the essential matrix constraint. It does not require knowing the actual depths: the unknown scale along each ray disappears when using coplanarity. This is why epipolar geometry can constrain a second pixel from a first without reconstructing the scene point. Notice the distinction between a constraint and a prediction: the line of possible second pixels may contain many plausible matching points. The essential matrix narrows the search, but appearance or other observations are needed to find the correct correspondence. Once a correspondence is established, triangulation and cheirality checks bring depth and physical validity back into the problem.
+?? Why does E have rank two? || [t]× has a one-dimensional null space along t when t≠0, and R is invertible.
+?? Can E recover a baseline in meters? || No; nonzero scaling of t scales E but does not alter its epipolar constraints.
+?? How many continuous parameters does a calibrated essential matrix encode up to scale? || Five: rotation 3 plus translation direction 2.
+@@ 38
+## Transfer the same geometry into pixel coordinates
+An essential matrix expects calibrated rays. If image points p1,p2 are homogeneous pixel coordinates, convert them via x1=K1⁻¹p1 and x2=K2⁻¹p2. Substitute into x2ᵀ E x1=0, and move the inverse of K2 through the transpose. The matrix operating directly on pixels is the fundamental matrix.
+:: p2ᵀ K2⁻ᵀ E K1⁻¹ p1=0
+:: F=K2⁻ᵀ E K1⁻¹
+:: l2=F p1, l1=Fᵀ p2
+F incorporates camera intrinsics implicitly and has rank two for distinct centers. A general rank-two 3×3 matrix up to scale has seven degrees of freedom: nine entries minus one determinant constraint and one scale. E has stronger equal-singular-value constraints because it acts on calibrated coordinates. F can be estimated from image matches without knowing K; recovering metric pose requires calibration or extra assumptions.
+## Measure how well a correspondence fits a line
+If l2=(a,b,c), Euclidean distance of pixel (u,v) from the line is |au+bv+c|/sqrt(a²+b²). For l2=(0,2,−100), the line is v=50. A point at v=53 has algebraic residual 6, but distance 3 px. Scaling l2 changes the algebraic value, not the distance. The Sampson approximation combines first-order error contributions in both images: numerator (p2ᵀ F p1)² divided by the squared first two components of Fp1 and Fᵀp2 summed together, provided the denominator is nonzero. Use suitable geometric thresholds for robust matching; distortion should be corrected first.
+## Follow the units through the fundamental matrix
+Take pixel coordinates from camera one, apply inverse intrinsics to convert them to normalized rays, apply the essential constraint, then convert the result back into a relation between pixels. The transpose on the inverse calibration of camera two comes from transposing the normalized second ray in the scalar dot product. This is an algebraic rearrangement, not an extra physical rotation. In a calibrated system you can work with normalized rays and E; with pixels from uncalibrated images, F directly describes the epipolar line mapping. If the cameras use different focal lengths or principal points, use their individual K matrices. Undistort measurements as required before assuming the ideal pinhole model. To check a computed F, do not inspect the absolute magnitude of the coefficients alone: the entire matrix can be scaled without changing its zero constraint. Instead inspect the geometric distance of matched pixels to epipolar lines, and enforce the rank-two condition when estimating from noisy data. The Sampson approximation accounts for local sensitivity on both image sides, which is more meaningful than a raw algebraic residual.
+?? If K1=K2=I, what is F relative to E? || F=E up to scale.
+?? Does F require metric baseline to be known? || No. It is an up-to-scale projective correspondence constraint.
+?? Why not compare raw |p2ᵀFp1| across arbitrarily scaled F? || Its value depends on the arbitrary matrix scale; use normalized geometric or approximate geometric error.
+@@ 39
+## Recover depth from how far a point shifts
+Hold a finger in front of your face and alternate closing each eye. The finger jumps horizontally relative to distant objects. The nearer the finger, the larger the jump. A calibrated rectified stereo pair uses exactly this effect. Let camera centers be separated by B along x, with matching focal length f and principal point cx after rectification. A point has x-coordinate X in the left camera and X−B in the right. Subtract their horizontal projections.
+:: uL=fX/Z+cx
+:: uR=f(X−B)/Z+cx
+:: d=uL−uR=fB/Z
+:: Z=fB/d
+If principal points differ after rectification, account for their difference rather than using raw disparity blindly. For f=800 px,B=0.2 m,d=40 px, Z=4 m. For d=20 px, Z=8 m. A larger baseline or focal length increases disparity for the same depth, but may reduce overlapping field of view or matching reliability. Zero disparity corresponds to infinite depth in the ideal simplified model; invalid matches may also produce zero.
+## Why distant depth becomes noisy
+Differentiate Z with respect to d: ∂Z/∂d=−fB/d²=−Z²/(fB). For fB=160 px·m and d=40, magnitude is 0.1 m/px. At d=10, depth is 16 m and sensitivity is 1.6 m/px. Thus identical pixel uncertainty creates sixteen times as much depth uncertainty. This derivative is local; large errors near zero disparity are highly nonlinear. Subpixel correspondence improves depth accuracy but cannot eliminate poor geometric conditioning.
+## Understand the relationship using two images of the same object
+An object directly ahead of the left camera has horizontal offset zero in that image. From the right camera, separated by baseline B, the same object is B meters to the left relative to the camera center. Its horizontal pixel offset is −fB/Z. Subtract the right offset from the left, and you get positive disparity fB/Z. The same calculation works for any lateral position because the common X terms cancel. Rectification makes the horizontal baseline model applicable to the image coordinates; without rectification, correspondences do not generally lie on the same image row. If the two rectified principal points differ, account for that offset in the disparity definition. For a fixed baseline and focal length, halving disparity doubles the estimated depth. An error of one pixel is relatively modest when the disparity is 100 pixels, but very large when it is two. This explains why a stereo camera can be useful for nearby robotics while being much less accurate for distant objects. A zero corrected disparity corresponds to a point at infinity in this ideal model, not a physical depth of zero.
+?? Find Z for f=600,B=0.1,d=15. || 4 m.
+?? What happens to disparity if baseline doubles at fixed Z and f? || It doubles, assuming compatible rectification and overlapping visibility.
+?? Why does knowing baseline matter for metric depth? || f and d are in pixels; baseline supplies the physical length unit.
+@@ 40
+## Intersect two lines of sight
+When cameras know their poses, a corresponding pixel in each identifies a ray in world space. The true 3D point lies where these rays intersect. With noise, rays in 3D are generally skew and do not intersect exactly. Triangulation estimates a point consistent with both. A larger intersection angle usually gives stronger depth constraints than nearly parallel rays; a second image taken without camera translation provides no baseline for depth from motion.
+Use the projection matrix P_i with rows p1ᵀ,p2ᵀ,p3ᵀ. For homogeneous 3D point X, pixel u=(p1ᵀX)/(p3ᵀX). Multiply both sides by the denominator to obtain one homogeneous linear equation; repeat for v.
+:: (u p3ᵀ−p1ᵀ)X=0
+:: (v p3ᵀ−p2ᵀ)X=0
+Stack two rows per camera into A. Solve min ||AX|| subject to ||X||=1 with SVD, then divide the first three components by X[3] if nonzero. This direct linear triangulation minimizes an algebraic quantity; for precision refine the point using reprojection error with known cameras. Use compatible pixel P=K[R|t] or normalized P=[R|t], not a mixture.
+## Numerical geometric check
+With aligned cameras, f=800,B=0.2, point pixel offsets relative to cx of 200 and 160 give d=40, Z=4, X=200×4/800=1. If both vertical offsets are 100, Y=0.5. Reproject (1,0.5,4) into both cameras to verify observations. Check positive depths, parallax angle and reprojection residual; a tiny algebraic residual is not enough for a reliable 3D point. If homogeneous last component is close to zero, the estimate is very far away or ill-conditioned.
+## Derive the homogeneous linear system step by step
+Write the projected homogeneous pixel as the three dot products between the rows of P and X. Its first Euclidean coordinate equals the first dot product divided by the third. Multiply both sides by that third dot product, then move the first dot product to the other side. You obtain a row-vector coefficient multiplying the unknown four-vector X, with zero on the right. The vertical pixel yields a second independent row. A second camera yields two more rows. If measurements were exact and the scene were nondegenerate, the stacked matrix would have a nontrivial null vector representing the true homogeneous point. With noisy pixels it may have full rank. Rather than asking for an impossible exact null vector, minimize the residual while forcing the solution to unit norm, otherwise the zero vector would win. SVD supplies the minimizing direction. Dividing by the last coordinate converts the direction back to a finite Euclidean position. The arbitrary scale of the homogeneous solution cancels, but metric world scale still depends on knowing camera translations in metric units. Reprojection is the final physical validation: a reconstructed point should generate the measured pixels in both cameras.
+?? What is the unknown vector length in homogeneous DLT triangulation? || Four coordinates representing a 3D projective point up to scale.
+?? Why are two nearly parallel rays unreliable? || Small angular measurement changes cause large changes in intersection location.
+?? If reconstructed point is behind one camera, is it automatically a valid visible landmark? || No; reject or reconsider correspondence and pose using cheirality.
+@@ 41
+## Estimate a matrix from correspondences
+For each homogeneous pixel pair p1=(u,v,1) and p2=(u',v',1), the fundamental constraint p2ᵀFp1=0 is linear in the nine entries of F. Expand the product rather than treating it as a black box. Let f stack F row by row. Then one correspondence contributes this row to A:
+:: [u'u, u'v, u', v'u, v'v, v', u, v, 1] f=0
+Eight general correspondences give eight rows. Solve Af=0 under ||f||=1 using the last full right singular vector and reshape to 3×3. With more points use the least algebraic-error solution. Because noisy data generally produces full-rank F, compute SVD F=UΣVᵀ, set the smallest singular value to zero, and reconstruct. This imposes rank two; it does not impose the stronger essential-matrix constraints.
+## Why normalize coordinates first?
+Pixels may be hundreds or thousands while constant entries are one, so products uu' can be millions. Center points about their centroid and scale so their mean distance from origin is √2. This improves conditioning of the linear system; it is not the same as calibrating by K⁻¹. With normalized coordinates x1n=T1 x1 and x2n=T2 x2, denormalize F=T2ᵀ Fn T1. Verify the original pixel constraint. The normalized eight-point algorithm still needs robust matching and geometric error evaluation; planar scenes and pure rotation are problematic for unique two-view pose estimation.
+?? Why request full SVD for an 8×9 design matrix? || Reduced SVD can omit the ninth right vector representing the null space.
+?? How do you enforce rank two? || Set the smallest singular value to zero and reconstruct UΣVᵀ.
+?? Is eight the minimum for every fundamental matrix solver? || No; a seven-point algorithm exploits the determinant constraint, while eight-point estimation solves the simpler homogeneous linear system.
+@@ 42
+## Find a model despite wrong matches
+Imagine estimating a straight line through 100 feature correspondences, 30 of which are wrong. Ordinary squared error allows distant outliers to drag the line away from the true trend. RANSAC repeatedly samples a minimal subset, fits a candidate, measures support from all observations and retains a strong consensus. The point is not to trust the random subset: its model must explain independent observations. Refit the final model using its inliers and validate it.
+If the probability that a randomly selected observation is an inlier is w, and a minimal sample needs s independent inliers, the probability of an all-inlier draw is approximately w^s. Failure in N independent trials has probability (1−w^s)^N. Requiring success probability at least q gives:
+:: 1−(1−w^s)^N ≥ q
+:: N ≥ log(1−q)/log(1−w^s)
+For w=0.5,s=4,q=0.99, a draw succeeds with probability 0.0625. N=ceil(log(0.01)/log(0.9375))=72. If only 20% are inliers, the same sample requires about 2876 trials. This approximation assumes independent draws and a valid model from an all-inlier sample; real data can include degeneracies and correlated errors. Update the estimate of inlier fraction as better candidates appear.
+## Choose a meaningful threshold
+For homography, use pixel transfer error; for epipolar geometry, use a suitable normalized epipolar error; for PnP, reprojection error. A threshold too large includes bad matches; too small rejects noisy true matches. Account for pixel scale and expected noise, then report inlier count and residual distributions. RANSAC confidence is not a guarantee of a correct geometric model.
+?? If w increases, does the required trial count increase or decrease? || Decrease, because good samples become more probable.
+?? Why use a minimal solver? || Smaller s increases the chance all sampled observations are inliers.
+?? Why refit after identifying inliers? || A minimal subset uses little data; a fit to the consensus can reduce noise and improve accuracy.
+@@ 43
+## Solve equations that cannot all be exactly true
+Suppose three rulers measure a distance as 2, 3 and 4 meters. You cannot satisfy x=2, x=3 and x=4 simultaneously. Least squares chooses x minimizing (x−2)²+(x−3)²+(x−4)². Differentiate: 2(x−2)+2(x−3)+2(x−4)=0, yielding x=3. The mean is the least-squares estimate for equal-weight scalar observations. The geometric generalization is Ax≈b: choose Ax as the nearest vector to b in the column space of A.
+:: E(x)=||Ax−b||²=(Ax−b)ᵀ(Ax−b)
+:: ∇E=2Aᵀ(Ax−b)
+:: AᵀA x=Aᵀb
+At a minimum, the residual is perpendicular to each column of A. This is precisely the projection rule of chapter 8 extended to multiple directions. When A has full column rank, the normal equations give a unique solution; rank deficiency may permit many equally good estimates. Weighted least squares scales measurements according to their reliability, typically using inverse covariance for Gaussian noise.
+## Fit a line from data
+For points (0,1),(1,3),(2,4), fit y=mx+c. Rows of A are [0,1],[1,1],[2,1]; b=[1,3,4]ᵀ. The equations give m=1.5, c≈1.1667. Predicted values are about 1.1667,2.6667,4.1667. Residuals sum to zero and their dot with x coordinates is zero. Use np.linalg.lstsq(A,b,rcond=None), which can handle rectangular/rank-deficient systems, rather than explicitly inverting AᵀA. Forming normal equations squares the condition number in the full-rank case. Ordinary least squares also assumes error in b rather than both x and y; total least squares or geometric optimization handles other noise models.
+?? What does Aᵀr=0 mean? || Residual r is orthogonal to every column, so no linear update can improve the squared error.
+?? Three equally trusted measurements are 4,5,9. What is the estimate? || 6, their mean.
+?? Why can least squares fail with outliers? || Large residuals are squared and can dominate the solution.
+@@ 44
+## Optimize a nonlinear camera model using small linear problems
+Reprojection is nonlinear because of perspective division and rotation. Instead of solving the whole equation at once, start with a guess θ, linearize r(θ+δ)≈r+Jδ, and choose δ to minimize ||r+Jδ||². Its derivative with respect to δ yields the Gauss–Newton step. The exact Hessian of half the squared norm is JᵀJ+Σ r_i Hessian(r_i); Gauss–Newton drops the second term, which is often reasonable near a good fit.
+:: (JᵀJ)δ=−Jᵀr
+:: θ_new=θ+δ (for Euclidean parameters)
+:: (JᵀJ+λI)δ=−Jᵀr (simple damped variant)
+For scalar residual r(x)=x²−4 and starting x=3, r=5,J=6. Undamped δ=−5/6≈−0.8333, so x becomes 2.1667. Recompute r and J, then take another step toward 2. This example shows why local updates work but require repetition. If x starts at 0, J=0 and the update cannot identify a useful direction even though the residual is large.
+## What damping does
+With λ>0, the simple damped step penalizes large updates. Levenberg–Marquardt adapts damping based on actual versus predicted reduction, balancing local least-squares behavior and more conservative gradient-like behavior. Scaling and trust-region variants matter for practical solvers. Solve the linear system rather than computing an explicit inverse. For camera rotation, update on SO(3) via exponential composition; adding a vector to matrix elements is not generally valid. Check convergence, conditioning, actual cost reduction and residual units.
+## The normal equations are a geometric projection
+The residual vector r lives in measurement space. Each column of J describes the direction in which those measurements change when one parameter is perturbed. A small update δ can only generate measurement changes inside the column space of J. We want Jδ to cancel as much of r as possible. The best linear approximation leaves a residual perpendicular to every column of J; taking dot products with all columns at once yields Jᵀ(r+Jδ)=0. Rearranging gives the normal equations. This is the same orthogonal-projection principle from the earlier vector chapter, applied to a much larger space. If J has dependent columns, distinct parameter changes can produce the same measurement change, so the solution may not be unique. In practical optimization, use stable least-squares solvers, damping, or appropriate priors and gauge constraints rather than blindly inverting the normal matrix. Forming JᵀJ can square the condition number. This matters in geometric vision when poor parallax or inadequate camera motion makes parameter estimation fragile.
+?? Why recompute J after every accepted update? || Projection and rotation are nonlinear; sensitivity changes with the current estimate.
+?? What does larger λ do to a simple damped step? || It generally shrinks updates in the eigen-directions of JᵀJ.
+?? Does convergence prove the globally correct pose? || No. Nonlinear problems can have local minima, ambiguous geometry or poor data.
+@@ 45
+## Robustness and observability are different problems
+A wrong correspondence can have a huge residual. A robust loss reduces its influence instead of treating its squared magnitude as equally trustworthy. Huber loss is quadratic for small scalar residuals and grows linearly for large ones. It is continuous with continuous first derivative at the threshold δ, so it behaves like least squares for small errors but limits the gradient for large ones.
+:: ρδ(r)=0.5 r² for |r|≤δ
+:: ρδ(r)=δ(|r|−0.5δ) for |r|>δ
+With δ=2, r=1 yields 0.5, r=10 yields 18 instead of 50 from half-squared loss. Derivatives are r in the small region and δ sign(r) in the large region. For vector pixel residuals, one may robustify the squared norm or apply scalar losses componentwise; specify the objective. Iteratively reweighted least squares is one way to solve robust problems. A loss threshold should match residual units and noise scale.
+## What robust losses cannot fix
+Degeneracy means measurements lack independent constraints. For example, a camera rotating in place cannot infer depth via triangulation; repeated collinear landmarks may leave pose components weakly constrained. Robust weighting cannot invent missing information. Examine singular values of the appropriately scaled Jacobian, track parallax and spatial spread, and collect diverse observations. A low residual on a degenerate configuration can coexist with very uncertain parameters. RANSAC handles gross outliers; robust refinement controls remaining influence; better geometry handles observability.
+?? Compute Huber loss for r=5, δ=2. || 2(5−1)=8.
+?? Can robust losses recover metric scale from monocular images alone? || No, scale ambiguity is geometric, not an outlier problem.
+?? Why whiten residuals before choosing a common robust threshold? || Whitening accounts for differing measurement covariances, putting errors on comparable statistical scales.
+@@ 46
+## Turn image patches into matchable measurements
+A feature detector selects distinctive image locations, while a descriptor summarizes local appearance. A corner is often useful because its intensity changes in more than one direction, making its position easier to localize than an untextured patch or a long edge. Different detectors and descriptors use different invariances, noise assumptions and computational costs. SIFT-like float descriptors are commonly compared by Euclidean distance; ORB-like binary descriptors use Hamming distance (number of differing bits). Treat descriptors as vectors, not 3D points.
+:: L2 distance = sqrt(Σ(a_i−b_i)²)
+:: Hamming distance = count(a_i XOR b_i)
+For a=(1,2,3), b=(2,2,1), L2=√5≈2.236. If closest and second closest descriptor distances are 0.4 and 0.5, ratio=0.8; if they are 0.4 and 1.2, ratio≈0.333. The second case offers stronger relative distinctiveness, though neither guarantees a correct match. A ratio threshold is heuristic and depends on descriptor and task. Mutual nearest-neighbor matching can reject asymmetric assignments.
+## Appearance is only the first constraint
+Repeated windows, moving vehicles and changing illumination can create false matches. After descriptor matching, test geometric consistency with H, F, E or PnP as appropriate. Plot the matches, inspect spatial distribution, and test sensitivity to the threshold. In OpenCV, choose a BFMatcher norm matching descriptor type, and handle cases where fewer than two neighbors are returned. A larger number of matches is not automatically better; a smaller geometrically diverse set of reliable matches can estimate pose more accurately.
+?? Hamming distance between 1011 and 0010? || Two bits differ (first and last).
+?? Why is a repeated texture ambiguous? || Several locations can have nearly identical descriptors.
+?? Why not use epipolar geometry as the only matching signal? || Many points can lie near one epipolar line; appearance or extra constraints are needed to choose the correspondence.
+@@ 47
+## Derive image motion from brightness constancy
+Imagine a small textured patch moving right between two images. Assume its brightness remains approximately the same as it moves: I(x+u dt,y+v dt,t+dt)=I(x,y,t). Expand the left side to first order using Taylor's formula from chapter 20. The constant terms cancel, leaving a relation between spatial intensity gradients, temporal change and unknown image velocity.
+:: I_x u+I_y v+I_t=0
+I_x and I_y measure how intensity changes across pixels; I_t measures change per time. If I_x=10 intensity/px, I_y=0 and I_t=−20 intensity/s, then u=2 px/s but v is unconstrained. This is the aperture problem: looking through a small window at a straight edge reveals motion perpendicular to it but not along it. A corner or textured neighborhood provides gradients in multiple directions. Lucas–Kanade assumes a common local motion, stacks equations and solves least squares for u,v.
+## Connect to actual 3D motion
+Optical flow is apparent motion of brightness patterns, not always exact geometric motion. Occlusions, illumination changes, reflections and motion blur can break brightness constancy. Large displacements violate the local Taylor approximation; image pyramids and iterative warping help. Differentiating normalized projection x=X/Z gives x_dot=(X_dot Z−X Z_dot)/Z². Lateral translation yields depth-dependent flow (parallax), while pure camera rotation has a depth-independent normalized rotational component under a rigid static scene model. This matters when separating ego-motion and scene motion.
+?? What information is missing when a patch has zero spatial gradient? || Brightness changes provide no local constraint on velocity through the brightness constancy equation.
+?? Why use a textured patch rather than a single pixel? || It supplies multiple gradient directions to solve two velocity components.
+?? Is brightness constancy guaranteed under moving shadows? || No. Such violations can produce flow unrelated to physical point motion.
+@@ 48
+## Model a measurement as uncertain, not exact
+A detector might report u=200 px, but repeated observations vary. A random variable describes possible measurement values and their probabilities. Its mean is expected value; variance is expected squared deviation from mean. Standard deviation is the square root of variance and has the original unit. For a vector, covariance Σ=E[(x−μ)(x−μ)ᵀ] records variances on its diagonal and cross-dependencies off diagonal. A Gaussian is a useful noise model, not a law that all vision errors obey.
+:: μ=E[x]; Σ=E[(x−μ)(x−μ)ᵀ]
+:: y≈f(μ)+J(x−μ) ⇒ Σ_y≈JΣ_xJᵀ
+The covariance propagation follows by substituting the linearized deviation into its outer product and taking expectation. For linear maps it is exact given finite covariance. A covariance ellipse shows principal uncertainty axes; eigenvectors give directions and eigenvalues are variances. Off-diagonal terms tilt the ellipse, and zero covariance does not imply independence in general (it does for jointly Gaussian variables).
+## Apply to stereo depth
+For Z=fB/d with fB=160 and d=40, local derivative is −0.1 m/px. If disparity standard deviation is 0.5 px, approximate depth standard deviation is |−0.1|×0.5=0.05 m. The variance is 0.0025 m². At d=10 the derivative magnitude is 1.6, giving 0.8 m standard deviation. This uses small noise around nonzero disparity; near zero the linear Gaussian approximation is unreliable. Correlated errors in calibration, baseline and image points require a multivariate covariance including cross terms.
+?? If a scalar is multiplied by three, what happens to variance? || It multiplies by nine; standard deviation multiplies by three.
+?? What units are in the covariance of pixel coordinates? || px² on diagonal and off diagonal.
+?? Why can two points with identical reprojection error have different reliability? || Their measurement noise, viewing geometry and depth sensitivity can differ.
+@@ 49
+## Fuse a prediction with a noisy measurement
+A robot predicts its position using motion, then observes a landmark. Neither estimate is perfect. Bayes' rule combines prior belief with the measurement likelihood: posterior density is proportional to likelihood times prior, with normalization. For a scalar linear measurement z=x+noise and Gaussian prior mean m, variance P, independent Gaussian noise variance R, the negative log posterior is a weighted sum of squared errors.
+:: J(x)=(x−m)²/(2P)+(z−x)²/(2R)
+:: x_post=m+K(z−m), K=P/(P+R)
+:: P_post=(1−K)P
+Differentiate J, set zero, and solve x=(Rm+Pz)/(P+R). This is the scalar Kalman update. For prior m=10,P=4, measurement z=12,R=1, gain K=0.8; posterior mean=11.6 and variance=0.8. A reliable measurement (small R) receives high weight. A reliable prior (small P) receives high trust. The difference z−m is innovation, a useful consistency signal.
+## From one scalar to a state vector
+For linear dynamics x_k=F x_{k−1}+w and measurement z=H x+v, predict mean Fm and covariance FPFᵀ+Q. Innovation covariance S=HPHᵀ+R; gain K=PHᵀS⁻¹, and posterior update m+K(z−Hm). Use a linear solve for the gain, and a numerically stable covariance update such as Joseph form. Extended Kalman filters linearize nonlinear dynamics and measurements using Jacobians. A filter is only as reliable as its models, noise assumptions and initialization. In VIO the state can include pose, velocity, biases and other quantities; the scalar example builds intuition, not a complete VIO implementation.
+?? If R tends to infinity at finite P, what happens to K? || It approaches zero; the observation is ignored in the scalar idealization.
+?? Why add Q during prediction? || Process uncertainty accumulates during motion.
+?? Why check innovation relative to its covariance? || A residual of a given size is more surprising when expected uncertainty is small.
+@@ 50
+## Work locally on a curved space of rotations
+A group has a composition operation, identity, inverses and associativity. SO(3) is a group because multiplying proper rotations produces a proper rotation; inverse is transpose. It is also a smooth manifold of dimension three embedded in nine matrix entries. The associated Lie algebra so(3) is the tangent space at identity, represented by skew-symmetric matrices. A rotation vector φ∈R³ maps to [φ]× in that algebra. The exponential map produces a valid group rotation using Rodrigues' formula.
+:: R=exp([φ]×)
+:: R_new=R exp([δ]×) (right/body perturbation)
+For body angular velocity ω=(0,0,1) rad/s and dt=0.1 s, δ=ωdt=(0,0,0.1). A unit x arrow turns to (cos0.1,sin0.1,0)≈(0.9950,0.0998,0). Repeat twice about the same fixed axis to obtain 0.2 rad. Varying rotation axes generally requires ordered products, not simply summing rotation vectors. Left perturbation uses exp([δ]×)R and has different coordinate meaning and Jacobian.
+## Six-dimensional pose increments
+SE(3) includes rotation and translation. Its algebra se(3) represents a twist, commonly stacked as (ρ,φ) or in reverse order depending on library. For exponential coordinates T=exp([[φ]×,ρ;0,0]), the finite translation is J_l(φ)ρ, where J_l is the SO(3) left Jacobian, not simply ρ for arbitrary rotation. Near zero, J_l≈I+0.5[φ]×. The log map goes from a group transform to a local algebra coordinate with branch ambiguities. In optimization, local increments keep rotations valid while enabling ordinary least-squares steps. Gyroscope measurements approximate angular velocity; bias and time integration affect accuracy.
+?? Why not optimize nine rotation entries independently? || Unconstrained updates violate orthogonality and determinant constraints; local group updates preserve them.
+?? If ω=2 rad/s about z for 0.25 s, what is the angle? || 0.5 rad, assuming constant axis and speed.
+?? Are left and right perturbations interchangeable without changing Jacobians? || No. They express increments in different frames.
+@@ 51
+## Recover a scene by moving the camera
+Imagine walking past a fence with a distant mountain behind it. Nearby fence posts slide across your view quickly, while the mountain hardly moves. This difference in apparent motion is parallax. Structure from motion (SfM) uses corresponding image features observed from different positions to infer both the 3D structure and the positions of the cameras. The input is a collection of images, not a measured depth map. The output is usually a sparse point cloud and calibrated or estimated camera poses.
+## Why scale cannot be recovered from monocular images alone
+Take a camera at the origin and a point X=(1,0,5). Its normalized horizontal coordinate is 1/5. If we double every scene point and every camera translation, all camera-frame coordinates double. The perspective division cancels that factor. In general, world-to-camera projection obeys the following identity for any positive scale s.
+:: \pi(s(RX+t))=\pi(RX+t)
+So a miniature model and a proportionally enlarged scene can yield the same images. Rotations do not need to change. Monocular SfM also has a global origin and orientation ambiguity: a change of world frame does not change pixels. Together these constitute a similarity gauge. Fix one camera pose and a scale convention, or supply a metric baseline or other metric measurement.
+## Build the reconstruction step by step
+First find features and match descriptors across images; reject mismatches using robust geometry. Select an initial pair with useful translation and overlap. Estimate relative rotation and translation direction from an essential matrix. Choose the physically valid solution using positive depth, then triangulate features. Add further cameras using 2D–3D correspondences and PnP, triangulate new points, and jointly refine with bundle adjustment. Do not start from a purely rotating pair: the viewing rays lack translation-induced parallax. The result depends on texture, calibration, matching quality and scene rigidity.
+## Work through a simple pair
+Suppose the focal length is 800 px, baseline is 0.25 m, and disparity is 40 px. The depth is 5 m. Without knowing the baseline, only the ratio Z/B=20 is observable. A 0.50 m baseline and 10 m depth would produce the same disparity. This is a measurable ambiguity, not simply a weak algorithm.
+?? Why does pure rotation fail to triangulate ordinary points? || Both observations share the same optical center, so they give no baseline for intersecting distinct rays.
+?? With f=800 px, d=20 px and B=0.1 m, what is Z? || 4 m in the rectified stereo model.
+?? How can metric scale be introduced? || A known baseline, known object dimension, suitable inertial measurements, or another metric sensor can constrain scale.
+@@ 52
+## Why independently estimated geometry needs joint refinement
+Suppose three cameras see the same red corner. Each pixel is measured with noise. Triangulating from cameras one and two gives a point that projects slightly away from the third measurement. Adjusting the point alone helps, but camera poses may also contain errors. Bundle adjustment (BA) changes both the 3D points and the camera parameters to make the collection of projected rays agree with measurements. The name refers to bundles of viewing rays.
+## Construct the objective from a single residual
+Let camera i have world-to-camera rotation R_i and translation t_i. Let point j be X_j, and let z_ij be its measured two-component pixel coordinate. First transform to the camera, project using its intrinsics K_i, then subtract the measurement. Stack all valid observations, rather than treating unobserved pairs as zero. With independent equal-variance Gaussian image noise, minimizing squared residuals is maximum likelihood.
+:: r_{ij}=\pi(K_i,R_iX_j+t_i)-z_{ij}
+:: \min_{\{R_i,t_i,X_j\}}\sum_{(i,j)\in\mathcal O}\|r_{ij}\|_2^2
+Use a robust loss when some measurements may be outliers. For rotations, update with local three-dimensional increments rather than unconstrained nine entries. Fix gauge freedoms: otherwise many parameter vectors give exactly the same predictions, and the normal matrix is singular.
+## Understand the sparse structure
+A particular residual depends on only one camera and one point, not every camera and point. Its Jacobian therefore has mostly zero columns. This produces a block-sparse system. Eliminating point increments with a Schur complement can yield a smaller camera system; after solving it, recover point increments. This is one reason efficient BA is not just a giant dense numerical problem. If a point is seen in only one image, its depth cannot be recovered from that observation alone.
+## A miniature calculation
+Three horizontal residuals are 2, −1 and 3 pixels; the sum of squares is 4+1+9=14 px². If an update reduces them to 1, 0 and 1, the sum becomes 2 px². The improvement is real even if the first residual was not made exactly zero. In practice each residual includes both horizontal and vertical components.
+## Why camera and point estimation are coupled
+Suppose an image feature has a large reprojection error. It could arise from an incorrect 3D point, an incorrect camera orientation, an incorrect camera translation, or a bad match. A single observation cannot reliably separate these causes. Bundle adjustment ties all observations together: moving one landmark affects every camera that sees it, while moving one camera affects all landmarks observed by that camera. This structure gives a sparse Jacobian, because an individual measurement does not depend on every camera and every point in the scene. The objective is a sum of residuals across visible camera-point pairs. A robust loss can reduce the influence of outliers, but it cannot recover information missing from the measurements. For monocular reconstruction the overall similarity gauge must be fixed: shifting or rotating the entire solution, or changing all lengths by the same nonzero positive scale, leaves ideal projections unchanged. Fixing an appropriate reference pose and scale removes those unobservable directions. Then use reprojection error, held-out observations, positive depths, and physical plausibility to assess the estimated geometry. A low training residual by itself does not guarantee a meaningful world map.
+?? Why do we need a gauge constraint? || Global coordinate and monocular scale changes can preserve all projections; fixing a reference removes these null directions.
+?? What is the shape of the Jacobian for 50 observations and 30 scalar parameters? || 100 by 30, because each observation has two pixel residual components.
+?? Does BA guarantee the globally best solution? || No; nonlinear least squares generally needs a good initialization and may reach local minima.
+@@ 53
+## A camera estimates its motion one step at a time
+Visual odometry (VO) estimates the trajectory of a moving camera from a sequence of images. It is like recording each small movement as you walk, then composing those movements to recover your position. A typical pipeline tracks features, estimates motion from matching image coordinates or 3D points, rejects outliers, refines the pose and updates a local map. Direct methods instead minimize photometric differences under a suitable imaging model. Neither approach eliminates accumulated error automatically.
+## Composition is not ordinary addition
+Our convention T_ab maps coordinates from frame b to frame a. Suppose T_wc0 maps the initial camera into the world, and T_c0c1 maps the new camera into the previous camera. The new camera-to-world transform is their matrix product in that order.
+:: T_{wc_1}=T_{wc_0}T_{c_0c_1}
+:: R_{ac}=R_{ab}R_{bc},\qquad t_{ac}=R_{ab}t_{bc}+t_{ab}
+The second equation shows that translation increments must be rotated into a common frame before adding. If a library returns world-to-camera transformations, the camera trajectory uses their inverses. Never infer a camera center from the extrinsic translation alone unless the rotation and convention justify it.
+## Work it out while walking
+Start with a heading along world x. Move forward 1 m, then turn left by 90 degrees, then move forward another 1 m. The second forward increment is (1,0) in your local frame but (0,1) in world coordinates. Your final world position is (1,1), not (2,0). The corresponding 2D rotation matrix maps local forward to world up. A wrong multiplication order silently yields a plausible but incorrect trajectory.
+## Why drift accumulates
+Small errors in heading cause position errors that grow with travel distance. Even zero-mean independent incremental errors accumulate uncertainty; systematic biases can accumulate faster. A monocular system also needs a scale convention or metric information. Evaluate trajectories against ground truth with an explicitly chosen alignment; relative pose error measures local motion, while absolute trajectory error after alignment measures global consistency. A good local estimate does not necessarily imply a good global map.
+?? Why can translations not always be simply added? || They may be described in different rotating frames; rotate them into one frame first.
+?? A camera moves forward twice, turning 90 degrees between moves. Is its displacement twice the step length? || No. For equal orthogonal steps of length one, displacement magnitude is sqrt(2).
+?? What is the difference between VO and SLAM? || VO primarily estimates motion; SLAM also maintains a map and commonly uses revisits to enforce global consistency.
+@@ 54
+## Recognize a place you have visited before
+Imagine walking around a city block and returning to your starting point. Your step-counting estimate may place you a few meters away. Seeing the original doorway gives an additional constraint that corrects your accumulated error. Simultaneous localization and mapping (SLAM) estimates both the robot trajectory and a map; loop closure supplies constraints between nonconsecutive poses. A wrong loop closure can distort the entire map, so geometric verification matters.
+## Represent the problem as a graph
+Each pose is a node. An edge measurement Z_ij estimates the relative transform T_i^{-1}T_j if T_i and T_j are camera-to-world poses. Compare predicted and measured transforms by composing the inverse measurement with the prediction. A Lie logarithm maps that error to a local six-dimensional vector. Weight its magnitude using the information matrix Omega, the inverse covariance when defined.
+:: e_{ij}=\operatorname{Log}(Z_{ij}^{-1}T_i^{-1}T_j)^\vee
+:: \min_{\{T_i\}}\sum_{(i,j)} e_{ij}^{\mathsf T}\Omega_{ij}e_{ij}
+The first pose is normally fixed to remove global gauge freedom. Optimize locally on SE(3); monocular systems may require similarity transformations to correct scale drift. Graph optimization is related to BA but can use relative-pose constraints instead of individual feature projections.
+## A one-dimensional toy loop
+Let x0=0, x1=1.1, and x2=2.2 from two odometry edges of length 1.1. An independent observation says x2=2.0. Minimize (x1−1.1)²+(x2−x1−1.1)²+(x2−2)² with equal weights. The derivatives give x1=1.0333 and x2=2.0667. The optimizer distributes the disagreement rather than forcing one edge to absorb it entirely. With a highly trusted final observation, x2 would be closer to 2.0.
+## Front end and back end
+The front end performs tracking, keyframe selection, feature matching, and place recognition. The back end optimizes the resulting constraints. A SLAM system must manage time, map growth, dynamic objects, relocalization and uncertainty. Robust loss functions and consistency tests help protect against false constraints, but do not guarantee a correct map. A pose graph is not necessarily a dense geometric reconstruction.
+?? Why fix the first pose? || All relative constraints are unchanged by a common rigid world-frame transformation.
+?? What does a larger information weight mean? || The residual direction is treated as more certain and deviations cost more.
+?? What happens if a visually similar but different hallway is accepted as a loop? || A false constraint can deform the trajectory and map; verify using geometric consistency.
+@@ 55
+## Combine complementary sensors
+A camera measures appearance and bearings; an IMU measures angular velocity and specific force. A fast rotation can blur a conventional image or cause tracking failure, while the gyro still provides high-rate motion information. The IMU alone drifts because biases are integrated. Visual-inertial odometry (VIO) combines these complementary measurements to constrain pose, velocity, biases and, under suitable motion, scale and gravity direction.
+## What an accelerometer really measures
+Let R_wb rotate body vectors into the world. The ideal specific force is R_wb transpose times (world acceleration minus gravity). The measured accelerometer also contains bias and noise. Thus a stationary sensor is not generally reporting zero acceleration: it senses support against gravity. Transform corrected specific force back to world and add gravity to obtain world acceleration.
+:: a_w=R_{wb}(a_m-b_a)+g_w
+:: v_{k+1}=v_k+a_w\Delta t
+:: p_{k+1}=p_k+v_k\Delta t+\tfrac12a_w\Delta t^2
+These formulas assume constant world acceleration over the interval. Real systems integrate rotations, acceleration, and covariance together; IMU preintegration summarizes high-rate measurements between keyframes. Gyroscope bias must also be estimated. If gravity has the wrong sign or frame, the position rapidly diverges.
+## Timing is part of geometry
+Suppose the camera rotates at 2 rad/s and the image timestamp is shifted by 10 ms relative to the IMU. The orientation mismatch is approximately 0.02 rad. Near the principal point of an 800 px camera, that produces roughly 16 px of rotational image displacement for a suitable axis. A sophisticated model cannot fully compensate for wrong timestamps unless timing is estimated or calibrated. Camera-to-IMU extrinsics also matter: the sensors do not necessarily share a center or axis directions.
+## What is observable?
+Visual translation and inertial acceleration can establish metric scale when there is sufficient motion excitation and calibration. Pure rotation or constant-velocity motion may provide insufficient scale information. Global position and yaw are generally unobservable without external reference in standard VIO. A filter or factor graph represents uncertainty; confidence must not be mistaken for actual observability.
+?? With a=2 m/s², initial velocity zero and dt=0.5 s, find displacement. || 0.25 m under constant acceleration.
+?? Why is timestamp calibration important? || A time error associates image rays with the wrong body pose, generating systematic reprojection errors.
+?? Can an accelerometer alone measure global yaw at rest? || No. Gravity constrains tilt, not rotation about the gravity axis.
+@@ 56
+## From image pixels to a cloud of points
+A depth image stores a depth measurement at each pixel. A point cloud stores explicit 3D coordinates, often with colors or other attributes. Back-projecting each valid depth pixel converts a regular image grid into an irregular set of 3D samples. The key assumption is whether the stored depth is optical-axis depth Z or Euclidean range. For calibrated z-depth, first find the normalized image ray and multiply by Z.
+:: X=\frac{(u-c_x)Z}{f_x},\quad Y=\frac{(v-c_y)Z}{f_y},\quad Z=Z
+:: \mathbf X_c=ZK^{-1}\begin{bmatrix}u\\v\\1\end{bmatrix}
+If depth is range, normalize the ray to unit length before multiplying. Convert millimeter-valued sensor readings to meters when needed. Ignore invalid depths, negative values and points outside the sensor's trustworthy range. If distortion is present, undistort first or use the appropriate calibrated ray model.
+## Calculate a point manually
+Take fx=fy=800 px, cx=320, cy=240, u=400, v=280, and Z=2 m. The normalized ray is (0.1,0.05,1). Multiplying by 2 produces (0.2,0.1,2) m. The Euclidean range is sqrt(4.05), about 2.0125 m. If we erroneously treated range as Z, the error grows as the ray gets further off-axis.
+## What changes when you change sampling?
+For a fronto-parallel plane at fixed depth, adjacent pixels correspond to roughly Z/fx meters apart horizontally. Double depth and the sampling distance doubles; the same physical object occupies fewer pixels. Voxel downsampling groups samples spatially and can make registration more efficient. Normals can be estimated by finding a neighborhood and taking the eigenvector corresponding to the smallest covariance eigenvalue; its sign needs an orientation convention. The normal is poorly determined on a line or in a noisy neighborhood.
+?? For fx=500 px, u−cx=100 px, Z=3 m, what is X? || 0.6 m.
+?? Does a point cloud automatically contain a surface mesh? || No; a set of samples does not specify connectivity or inside/outside.
+?? Why do distant points become more sparse? || Each pixel spans a larger physical area at greater depth.
+@@ 57
+## Align two overlapping observations
+A robot scans a room twice from different positions. The two point clouds represent overlapping physical surfaces, but each is expressed in its own sensor frame. Iterative closest point (ICP) estimates a rigid transform that aligns them. It alternates correspondence assignment and transform estimation, because the closest point in the target depends on the current pose. This is a local refinement method, not a guaranteed global registration algorithm.
+## Solve a known-correspondence problem first
+Let source points p_i correspond to target q_i. Find a rotation and translation minimizing squared 3D distances. Center both sets at their means; the best translation for a given R is q_bar−R p_bar. Define H as the sum of centered source times centered target transpose. Its SVD yields the rotation, with a determinant correction to prevent reflection.
+:: \min_{R\in SO(3),t}\sum_i\|Rp_i+t-q_i\|^2
+:: H=\sum_i(p_i-\bar p)(q_i-\bar q)^{\mathsf T}=U\Sigma V^{\mathsf T}
+:: R=V\operatorname{diag}(1,1,\det(VU^{\mathsf T}))U^{\mathsf T},\quad t=\bar q-R\bar p
+This is a closed-form update for fixed pairs, not for the entire unknown-correspondence problem. For point-to-plane ICP, minimize the signed residual along the target normal; sliding along a large flat plane is then weakly constrained.
+## See why initialization matters
+Suppose source samples are (0,0),(1,0), and target samples are (2,0),(3,0). If pairs are known, translation is +2. If the initial alignment is poor, both source points may match the same nearest target, producing a misleading update. In a real room, repeated pillars or symmetric objects can cause similar ambiguities. Use initial odometry or robust global registration, distance thresholds, overlap checks and outlier rejection.
+?? Why center the point sets? || It separates translation from the rotation estimation and simplifies the optimization.
+?? Why correct a negative determinant? || A reflection is not a physically valid proper rigid rotation.
+?? Can a single infinite plane constrain all six rigid degrees of freedom in point-to-plane ICP? || No; motions tangent to the plane and rotations about its normal are unobservable in that ideal model.
+@@ 58
+## Combine many depth images into a surface
+Repeated depth measurements are noisy. Rather than retaining every point, volumetric fusion maintains a grid of spatial cells (voxels) with estimates of where the surface lies. A signed distance is positive on one side and negative on the other; the surface is its zero level set. A truncated signed distance function (TSDF) clips values to a small interval near the surface, so distant measurements do not dominate local geometry. Sign conventions vary across implementations.
+## A projective distance measurement
+Transform a voxel center into the camera and project it to a depth pixel. If the measured surface has z-depth D and the voxel has z-depth Z, D−Z is a projective signed difference under this convention. Divide by truncation distance mu and clamp to [−1,1]. Integrate only appropriate valid voxels, typically within the visible region and not arbitrarily far behind the measured surface. This projective approximation is not always true Euclidean signed distance.
+:: d=\operatorname{clip}((D-Z)/\mu,-1,1)
+:: F_{new}=\frac{WF+wd}{W+w},\qquad W_{new}=W+w
+Weights express measurement confidence; they may be capped for adaptability. The zero crossing of the field can be converted into a mesh, for example by marching cubes. The camera poses must be accurate or repeated measurements produce blurred or duplicated surfaces.
+## Example with two measurements
+An existing voxel has F=0.4 with weight W=3. A new measurement d=−0.2 has weight w=1. The updated value is (1.2−0.2)/4=0.25. It remains positive, but closer to the zero crossing. If a sequence of equally trustworthy measurements becomes negative, the average may cross zero. A voxel's field value is not its occupancy probability.
+?? What happens if the voxel size doubles in all three dimensions? || The number of cells for a fixed volume drops by roughly eight, but spatial detail decreases.
+?? Why truncate distances? || It limits the influence of values far from the surface and supports efficient local updates.
+?? What is the surface of a TSDF? || The zero level set, estimated between sampled voxel centers.
+@@ 59
+## Learn a continuous scene instead of a mesh
+A neural radiance field (NeRF) represents a scene by a function that takes a 3D position and a viewing direction and predicts volume density and emitted color. Instead of assigning each pixel directly, it traces a camera ray, samples positions along it, and combines their contributions into a rendered color. Camera geometry from earlier chapters defines the rays. A network learns scene parameters by reducing the discrepancy between rendered and measured pixels.
+## Derive discrete volume rendering
+Let density sigma_i be nonnegative and delta_i be the interval length of sample i. Under constant density in that interval, the fraction of light that passes through is exp(−sigma_i delta_i). Its opacity is one minus that value. Light from a later sample reaches the camera only if all previous intervals transmit it. Multiply their transmittances and weight each sample color accordingly.
+:: \alpha_i=1-e^{-\sigma_i\Delta_i}
+:: T_i=\prod_{j<i}(1-\alpha_j)
+:: C=\sum_i T_i\alpha_i c_i+T_{end}c_{bg}
+This is differentiable for continuous density and color. A loss between C and an observed pixel provides gradients for the network. Ray direction and sampling intervals must use consistent length units. A low color loss does not guarantee true geometry if observations are insufficient or calibration is wrong.
+## Numerical example with two layers
+The first red layer has opacity 0.5. The second blue layer has opacity 0.6. Their weights are 0.5 and (1−0.5)×0.6=0.3. Remaining background weight is 0.2. With black background the RGB color is (0.5,0,0.3). If the first opacity becomes one, all later contributions vanish. If density doubles, opacity does not simply double; it follows an exponential saturation curve.
+## Distinguish Gaussian splatting
+3D Gaussian splatting uses explicit anisotropic Gaussian primitives with positions, covariance, opacity and appearance. Projected ellipses are composited in image space, enabling a different rendering pipeline from NeRF's ray-marched neural field. Both rely heavily on reliable camera geometry; neither is merely a point cloud with RGB values. This chapter's Python experiment illustrates compositing, not full neural scene training.
+?? If sigma=0, what is alpha? || Zero; the interval is transparent.
+?? If the first interval has alpha=1, how much of a later sample is visible? || Zero under this compositing model.
+?? Why do calibrated camera poses matter? || They determine which world-space rays correspond to the observed pixels.
+@@ 60
+## Geometry when measurements arrive asynchronously
+An event camera emits an event at a pixel when the change of log intensity crosses a contrast threshold. An event typically records pixel coordinates, timestamp and polarity. It does not directly measure depth, velocity or absolute brightness. Geometry still uses calibrated rays and the same rigid camera transformations; the change is the measurement model and timing. Motion causes image structures to trigger events at different times, providing temporal information even where a conventional frame may suffer motion blur.
+## Connect the image gradient to events
+Let L=log I be log brightness. Under brightness constancy and smooth motion, the total derivative along the moving image feature is zero. At a fixed pixel, temporal change is therefore approximately negative image-gradient dot optical flow. Integrate the temporal change between events until the signed contrast threshold is reached.
+:: L_t+\nabla L^{\mathsf T}\mathbf u=0
+:: L(x,t_k)-L(x,t_{k-1})\approx p_k C
+The first equation shows the aperture problem: flow parallel to an edge may cause little brightness change, while motion across the edge creates events. Thresholds, refractory time, noise, and changing illumination complicate this ideal model. A moving object and a moving camera can both generate events; an event alone does not distinguish the cause.
+## Motion compensation as a geometry experiment
+If a feature moves horizontally at velocity u, an event with coordinate x_i and time t_i can be warped to reference time t_ref by adding u(t_ref−t_i). With correct velocity, events from the same feature align. For a 3D scene and a moving camera, a more realistic warp depends on depth, rotation and translation. Maximizing contrast or sharpness of a compensated event image can estimate motion under assumptions, but may have degeneracies and ambiguous solutions.
+:: x_i'=x_i+u(t_{ref}-t_i)
+For x_i=100 px, t_i=0.01 s, t_ref=0.05 s and u=50 px/s, the warped position is 102 px. A timestamp offset of 0.01 s creates 0.5 px of error in this simple constant-flow model. Use timestamps in seconds when velocity is in pixels per second.
+?? Does event polarity encode the direction of 3D motion? || No; it encodes the sign of the local log-brightness change.
+?? What happens to events on a spatially uniform patch under ideal brightness-preserving translation? || Little or no contrast change, so few or no events.
+?? Why is depth required for general translation compensation? || Translational image motion depends on inverse depth; different-depth points move differently under the same camera motion.

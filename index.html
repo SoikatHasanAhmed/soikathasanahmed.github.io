@@ -1,153 +1,638 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Soikat Hasan Ahmed</title>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1020">
+  <meta name="description" content="Soikat Hasan Ahmed is a researcher focused on autonomous-driving perception, 3D vision, spatial AI, and efficient deep learning.">
+  <meta property="og:title" content="Soikat Hasan Ahmed | Researcher">
+  <meta property="og:description" content="Research in autonomous-driving perception, 3D vision, spatial AI, and efficient deep learning systems.">
+  <meta property="og:url" content="https://soikathasanahmed.github.io/">
+  <meta property="og:type" content="website">
+  <title>Soikat Hasan Ahmed | Researcher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    :root {
+      --bg: #080c16;
+      --bg-raised: #0d1322;
+      --panel: rgba(17, 25, 42, 0.82);
+      --panel-solid: #11192a;
+      --panel-soft: #151f33;
+      --line: rgba(158, 177, 214, 0.16);
+      --line-strong: rgba(158, 177, 214, 0.28);
+      --text: #eef3ff;
+      --muted: #a9b4c9;
+      --faint: #74819a;
+      --accent: #8ae6c1;
+      --accent-strong: #35d19b;
+      --blue: #81a8ff;
+      --amber: #f6c66a;
+      --mono: "DM Mono", monospace;
+      --sans: "Manrope", sans-serif;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+      --radius-lg: 28px;
+      --radius-md: 18px;
+      --max-width: 1180px;
     }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; background: var(--bg); }
+
     body {
-      font-family: 'Poppins', sans-serif;
-      background: #f0f2f5;
-      color: #333;
-      line-height: 1.6;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 80% -10%, rgba(59, 111, 205, 0.22), transparent 32rem),
+        radial-gradient(circle at 0% 24%, rgba(53, 209, 155, 0.08), transparent 25rem),
+        var(--bg);
+      font-family: var(--sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
     }
-    header {
-      background: #0077b6;
-      color: white;
-      padding: 2rem 1rem;
-      text-align: center;
+
+    body::before {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      content: "";
+      opacity: 0.32;
+      background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: linear-gradient(to bottom, black, transparent 75%);
     }
-    header h1 {
-      margin-bottom: 0.5rem;
-    }
-    nav {
+
+    a { color: inherit; }
+
+    a:focus-visible,
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
       display: flex;
-      justify-content: center;
-      gap: 1.5rem;
-      background: #023e8a;
-      padding: 0.75rem 1rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2rem;
+      width: min(var(--max-width), calc(100% - 2.5rem));
+      margin: 0 auto;
+      padding: 1.15rem 0;
+      background: rgba(8, 12, 22, 0.76);
+      border-bottom: 1px solid transparent;
+      backdrop-filter: blur(18px);
     }
-    nav a {
-      color: white;
+
+    .site-header.scrolled { border-bottom-color: var(--line); }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.8rem;
+      min-width: max-content;
+      color: var(--text);
       text-decoration: none;
-      font-weight: 500;
-      transition: border-bottom 0.3s;
     }
-    nav a:hover,
-    nav a.active {
-      border-bottom: 2px solid #90e0ef;
+
+    .brand-mark {
+      display: grid;
+      width: 2.65rem;
+      height: 2.65rem;
+      place-items: center;
+      color: #071018;
+      background: linear-gradient(135deg, var(--accent), var(--blue));
+      border-radius: 12px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: -0.06em;
     }
-    main {
-      max-width: 1000px;
-      margin: 2rem auto;
-      background: white;
-      padding: 2rem;
-      border-radius: 10px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+
+    .brand-copy { display: grid; gap: 0.05rem; }
+    .brand-copy strong { font-size: 0.9rem; letter-spacing: -0.02em; }
+
+    .brand-copy small,
+    .eyebrow,
+    .mono,
+    .meta-label {
+      color: var(--faint);
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
-    .tab-section {
+
+    .site-nav { display: flex; align-items: center; gap: 0.25rem; }
+
+    .site-nav a {
+      position: relative;
+      padding: 0.55rem 0.7rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: color 180ms ease, background 180ms ease;
+    }
+
+    .site-nav a:hover,
+    .site-nav a.active { color: var(--text); }
+
+    .site-nav a.active::after {
+      position: absolute;
+      right: 0.7rem;
+      bottom: 0.18rem;
+      left: 0.7rem;
+      height: 2px;
+      content: "";
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .site-nav a.nav-highlight {
+      margin-left: 0.35rem;
+      color: #071018;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .site-nav a.nav-highlight:hover { color: #071018; background: #b3f4da; }
+    .site-nav a.nav-highlight::after { display: none; }
+
+    .menu-toggle {
       display: none;
+      padding: 0.55rem 0.8rem;
+      color: var(--text);
+      background: var(--panel-solid);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font: 700 0.75rem var(--sans);
+      cursor: pointer;
     }
-    .tab-section.active {
-      display: block;
+
+    main { overflow: hidden; }
+
+    .wrap { width: min(var(--max-width), calc(100% - 2.5rem)); margin: 0 auto; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.22fr) minmax(300px, 0.78fr);
+      align-items: center;
+      gap: clamp(2rem, 7vw, 7.5rem);
+      min-height: min(720px, calc(100vh - 5rem));
+      padding: 6rem 0 5rem;
     }
-    h2 {
-      color: #0077b6;
-      margin-bottom: 1rem;
+
+    .eyebrow { display: inline-flex; align-items: center; gap: 0.55rem; margin: 0 0 1.2rem; color: var(--accent); }
+    .eyebrow::before { width: 1.7rem; height: 1px; content: ""; background: currentColor; }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      max-width: 760px;
+      margin-bottom: 1.45rem;
+      font-size: clamp(2.8rem, 6.1vw, 5.55rem);
+      font-weight: 800;
+      letter-spacing: -0.075em;
+      line-height: 1.04;
     }
-    ul li {
-      margin-bottom: 0.5rem;
-    }
-    .contact-info a {
-      color: #0077b6;
+
+    h1 .accent { color: var(--accent); }
+
+    .hero-lead { max-width: 650px; margin-bottom: 2rem; color: var(--muted); font-size: clamp(1rem, 1.8vw, 1.18rem); line-height: 1.85; }
+
+    .hero-actions,
+    .inline-links,
+    .tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      min-height: 2.85rem;
+      padding: 0.72rem 1rem;
+      color: var(--text);
+      background: var(--panel-soft);
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
       text-decoration: none;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
     }
-    .contact-info a:hover {
-      text-decoration: underline;
+
+    .button:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .button--primary { color: #071018; background: var(--accent); border-color: var(--accent); }
+    .button--primary:hover { background: #b3f4da; }
+    .button--text { min-height: auto; padding: 0.35rem 0; color: var(--accent); background: transparent; border: 0; border-radius: 0; }
+    .button--text:hover { transform: none; color: #c1f9e3; }
+
+    .profile-card,
+    .panel,
+    .project-card,
+    .publication-item,
+    .timeline-item,
+    .interest-card {
+      background: linear-gradient(145deg, rgba(21, 31, 51, 0.9), rgba(11, 17, 30, 0.82));
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .profile-card { position: relative; padding: 1.35rem; border-radius: var(--radius-lg); transform: rotate(1.5deg); }
+
+    .profile-card::before {
+      position: absolute;
+      top: -2.4rem;
+      right: -2.8rem;
+      width: 8rem;
+      height: 8rem;
+      content: "";
+      border: 1px solid rgba(138, 230, 193, 0.3);
+      border-radius: 50%;
+      box-shadow: 0 0 0 18px rgba(138, 230, 193, 0.04), 0 0 0 36px rgba(138, 230, 193, 0.03);
+    }
+
+    .profile-card-inner { position: relative; padding: 1.1rem; background: rgba(6, 10, 19, 0.42); border: 1px solid var(--line); border-radius: 20px; }
+
+    .profile-image { width: 7.4rem; height: 7.4rem; margin-bottom: 1.2rem; object-fit: cover; background: #252c3d; border: 5px solid rgba(138, 230, 193, 0.15); border-radius: 24px; }
+
+    .profile-status { display: inline-flex; align-items: center; gap: 0.45rem; margin-bottom: 0.85rem; padding: 0.34rem 0.6rem; color: var(--accent); background: rgba(53, 209, 155, 0.08); border: 1px solid rgba(53, 209, 155, 0.22); border-radius: 999px; font: 500 0.64rem var(--mono); text-transform: uppercase; letter-spacing: 0.04em; }
+    .profile-status::before { width: 0.4rem; height: 0.4rem; content: ""; background: var(--accent-strong); border-radius: 50%; box-shadow: 0 0 0 4px rgba(53, 209, 155, 0.13); }
+    .profile-card h2 { margin-bottom: 0.4rem; font-size: 1.5rem; letter-spacing: -0.05em; }
+    .profile-role { margin-bottom: 1.25rem; color: var(--muted); font-size: 0.85rem; }
+    .profile-facts { display: grid; gap: 0.65rem; margin: 0; padding: 1rem 0 0; border-top: 1px solid var(--line); }
+    .profile-fact { display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); font-size: 0.76rem; }
+    .profile-fact strong { color: var(--text); font-weight: 700; text-align: right; }
+
+    .signal-strip { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 7rem; overflow: hidden; background: rgba(17, 25, 42, 0.55); border: 1px solid var(--line); border-radius: var(--radius-md); }
+    .signal { padding: 1.2rem 1.35rem; border-right: 1px solid var(--line); }
+    .signal:last-child { border-right: 0; }
+    .signal strong { display: block; margin-bottom: 0.2rem; color: var(--text); font-size: 1.05rem; letter-spacing: -0.04em; }
+    .signal span { color: var(--faint); font-size: 0.72rem; }
+
+    .section { padding: 1rem 0 7rem; scroll-margin-top: 6rem; }
+
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 2rem; margin-bottom: 2.15rem; }
+    .section-heading h2 { max-width: 620px; margin: 0; font-size: clamp(2rem, 4vw, 3.35rem); letter-spacing: -0.07em; line-height: 1.08; }
+    .section-heading p { max-width: 420px; margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+    .about-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 1.2rem; }
+    .panel { padding: clamp(1.3rem, 3vw, 2rem); border-radius: var(--radius-lg); }
+
+    .panel h3,
+    .interest-card h3,
+    .project-card h3,
+    .publication-item h3,
+    .timeline-item h3 { margin-bottom: 0.55rem; color: var(--text); font-size: 1.05rem; letter-spacing: -0.035em; }
+
+    .panel p,
+    .interest-card p,
+    .project-card p,
+    .publication-item p,
+    .timeline-item p { color: var(--muted); font-size: 0.86rem; }
+
+    .panel p:last-child { margin-bottom: 0; }
+    .quote { margin: 0 0 1.4rem; padding-left: 1.1rem; color: var(--text); border-left: 2px solid var(--accent); font-size: clamp(1.15rem, 2.4vw, 1.55rem); letter-spacing: -0.04em; line-height: 1.45; }
+
+    .interest-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.9rem; margin-top: 1.2rem; }
+    .interest-card { padding: 1.2rem; border-radius: var(--radius-md); box-shadow: none; }
+    .interest-number { display: inline-grid; width: 1.9rem; height: 1.9rem; margin-bottom: 1rem; place-items: center; color: var(--accent); background: rgba(138, 230, 193, 0.1); border: 1px solid rgba(138, 230, 193, 0.25); border-radius: 10px; font: 500 0.67rem var(--mono); }
+    .interest-card p { margin-bottom: 0; font-size: 0.78rem; line-height: 1.65; }
+
+    .path-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; margin-top: 1.2rem; }
+    .timeline-item { padding: 1.35rem; border-radius: var(--radius-md); box-shadow: none; }
+    .timeline-item .meta-label { display: block; margin-bottom: 0.8rem; color: var(--blue); }
+    .timeline-item p { margin: 0; line-height: 1.75; }
+
+    .project-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem; }
+    .project-card { overflow: hidden; border-radius: var(--radius-lg); transition: transform 180ms ease, border-color 180ms ease; }
+    .project-card:hover { transform: translateY(-5px); border-color: var(--line-strong); }
+    .project-card--wide { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(260px, 0.72fr) minmax(0, 1.28fr); }
+    .project-card--wide .project-visual { min-height: 100%; border-right: 1px solid var(--line); border-bottom: 0; }
+    .project-card--wide .project-body { display: flex; flex-direction: column; justify-content: center; }
+
+    .project-visual { position: relative; min-height: 230px; overflow: hidden; border-bottom: 1px solid var(--line); }
+    .project-visual--hybrid { display: grid; place-items: center; background: radial-gradient(circle at 70% 35%, rgba(138, 230, 193, 0.2), transparent 9rem), linear-gradient(135deg, #19233a, #0b1526); }
+    .project-visual--hybrid::before,
+    .project-visual--hybrid::after { position: absolute; width: 15rem; height: 15rem; content: ""; border: 1px solid rgba(138, 230, 193, 0.24); border-radius: 50%; transform: rotate(-28deg) scaleX(0.38); }
+    .project-visual--hybrid::after { width: 20rem; height: 20rem; border-color: rgba(129, 168, 255, 0.2); transform: rotate(24deg) scaleX(0.3); }
+    .hybrid-diagram { position: relative; z-index: 1; display: flex; align-items: center; gap: 1.2rem; }
+    .diagram-node { display: grid; width: 5.2rem; height: 5.2rem; place-items: center; color: var(--text); background: rgba(8, 12, 22, 0.8); border: 1px solid var(--line-strong); border-radius: 18px; box-shadow: 0 0 0 8px rgba(255,255,255,0.025); font: 500 0.72rem var(--mono); }
+    .diagram-node--snn { color: var(--accent); border-color: rgba(138, 230, 193, 0.5); }
+    .diagram-node--ann { color: var(--blue); border-color: rgba(129, 168, 255, 0.5); }
+    .diagram-arrow { color: var(--amber); font-size: 1.45rem; }
+    .visual-label { position: absolute; top: 1rem; left: 1rem; z-index: 2; padding: 0.38rem 0.55rem; color: var(--faint); background: rgba(8, 12, 22, 0.72); border: 1px solid var(--line); border-radius: 999px; font: 500 0.61rem var(--mono); letter-spacing: 0.08em; }
+    .project-visual--image { background: #edf1f7; }
+    .project-visual--image img { display: block; width: 100%; height: 100%; min-height: 230px; object-fit: cover; object-position: center; transition: transform 400ms ease; }
+    .project-card:hover .project-visual--image img { transform: scale(1.04); }
+    .project-visual--stereo { display: grid; place-items: center; background: radial-gradient(circle at 52% 50%, rgba(129, 168, 255, 0.18), transparent 10rem), linear-gradient(135deg, #111c36, #0b1324); }
+    .stereo-diagram { position: relative; z-index: 1; display: flex; align-items: center; gap: 1.1rem; }
+    .stereo-frame { position: relative; display: block; width: 6.2rem; height: 4.4rem; overflow: hidden; background: linear-gradient(135deg, rgba(138, 230, 193, 0.24), rgba(129, 168, 255, 0.08)); border: 1px solid rgba(138, 230, 193, 0.52); border-radius: 14px; transform: skewY(-5deg); }
+    .stereo-frame::before { position: absolute; inset: 0; content: ""; opacity: 0.65; background: repeating-linear-gradient(0deg, transparent 0 0.7rem, rgba(255,255,255,0.14) 0.75rem 0.78rem), repeating-linear-gradient(90deg, transparent 0 0.7rem, rgba(255,255,255,0.12) 0.75rem 0.78rem); }
+    .stereo-frame::after { position: absolute; top: 1.25rem; left: 1.45rem; width: 2.7rem; height: 0.8rem; content: ""; border-top: 2px solid var(--amber); border-bottom: 2px solid var(--accent); transform: rotate(-14deg); }
+    .stereo-frame:nth-child(3) { border-color: rgba(129, 168, 255, 0.58); transform: skewY(5deg); }
+    .stereo-frame:nth-child(3)::after { border-color: var(--blue); transform: rotate(14deg); }
+    .stereo-link { width: 2.1rem; height: 1px; background: linear-gradient(90deg, var(--accent), var(--blue)); }
+    .fusion-diagram { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.7rem; }
+    .fusion-node { display: grid; width: 5.4rem; height: 4.6rem; place-items: center; color: var(--text); background: rgba(8, 12, 22, 0.76); border: 1px solid var(--line-strong); border-radius: 16px; font: 500 0.62rem var(--mono); text-align: center; }
+    .fusion-node--event { color: var(--accent); border-color: rgba(138, 230, 193, 0.5); }
+    .fusion-node--features { color: var(--amber); border-color: rgba(246, 198, 106, 0.48); }
+    .fusion-node--depth { color: var(--blue); border-color: rgba(129, 168, 255, 0.5); }
+    .project-visual--greenedge { display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, rgba(138, 230, 193, 0.22), transparent 11rem), linear-gradient(135deg, #12362f, #0b1627); }
+    .greenedge-diagram { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, 5.4rem); gap: 0.6rem 0.75rem; align-items: center; justify-items: center; }
+    .greenedge-node { display: grid; width: 5.4rem; height: 3.1rem; place-items: center; color: var(--text); background: rgba(8, 12, 22, 0.78); border: 1px solid var(--line-strong); border-radius: 14px; font: 500 0.62rem var(--mono); }
+    .greenedge-node--sensor { color: var(--accent); border-color: rgba(138, 230, 193, 0.48); }
+    .greenedge-node--edge { grid-column: 1 / -1; width: 8rem; color: var(--amber); border-color: rgba(246, 198, 106, 0.48); }
+    .greenedge-node--v2x { grid-column: 1 / -1; width: 8rem; color: var(--blue); border-color: rgba(129, 168, 255, 0.5); }
+    .greenedge-arrow { grid-column: 1 / -1; height: 0.8rem; color: var(--muted); font-size: 1rem; line-height: 0.8rem; }
+    .fusion-arrow { color: var(--muted); font-size: 1.1rem; }
+    .project-body { padding: 1.35rem; }
+    .project-kicker { margin-bottom: 0.65rem; color: var(--accent); font: 500 0.66rem var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
+    .project-card h3 { font-size: 1.35rem; }
+    .project-card p { min-height: 4.6rem; margin-bottom: 1.1rem; line-height: 1.75; }
+
+    .tag { display: inline-flex; padding: 0.35rem 0.55rem; color: var(--muted); background: rgba(255,255,255,0.04); border: 1px solid var(--line); border-radius: 999px; font: 500 0.63rem var(--mono); }
+    .project-links { display: flex; align-items: center; gap: 1rem; margin-top: 1.2rem; }
+
+    .publication-list { display: grid; gap: 0.85rem; }
+    .publication-item { display: grid; grid-template-columns: 4.5rem 1fr auto; gap: 1.3rem; align-items: start; padding: 1.35rem; border-radius: var(--radius-md); box-shadow: none; }
+    .publication-year { color: var(--accent); font: 500 0.75rem var(--mono); }
+    .publication-item h3 { margin-bottom: 0.3rem; font-size: 1rem; }
+    .publication-item p { margin-bottom: 0; font-size: 0.77rem; }
+    .publication-links { display: flex; gap: 0.8rem; }
+    .publication-links a { color: var(--accent); font: 500 0.69rem var(--mono); text-decoration: none; white-space: nowrap; }
+    .publication-links a:hover { color: var(--text); }
+    .publication-status { color: var(--amber); font: 500 0.69rem var(--mono); white-space: nowrap; }
+
+    .contact-panel { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 2rem; align-items: center; padding: clamp(1.5rem, 4vw, 3rem); background: linear-gradient(120deg, rgba(35, 73, 108, 0.74), rgba(17, 25, 42, 0.9)); border: 1px solid rgba(129, 168, 255, 0.26); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+    .contact-panel h2 { max-width: 580px; margin-bottom: 0.8rem; font-size: clamp(2rem, 4vw, 3.4rem); letter-spacing: -0.07em; line-height: 1.08; }
+    .contact-panel p { max-width: 540px; margin-bottom: 0; color: #c2cde1; font-size: 0.92rem; }
+    .contact-links { display: grid; gap: 0.7rem; justify-self: end; width: min(100%, 290px); }
+    .contact-link { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 1rem; color: var(--text); background: rgba(8, 12, 22, 0.35); border: 1px solid var(--line); border-radius: 14px; font-size: 0.78rem; font-weight: 700; text-decoration: none; }
+    .contact-link span:last-child { color: var(--accent); font-family: var(--mono); }
+
+    footer { padding: 1.5rem 0 2.5rem; color: var(--faint); border-top: 1px solid var(--line); font-size: 0.7rem; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .footer-inner a { color: var(--muted); text-decoration: none; }
+    .footer-inner a:hover { color: var(--accent); }
+
+    @media (max-width: 900px) {
+      .site-header { width: min(var(--max-width), calc(100% - 1.5rem)); }
+      .site-nav { gap: 0; }
+      .site-nav a { padding-inline: 0.45rem; font-size: 0.7rem; }
+      .site-nav a.active::after { right: 0.45rem; left: 0.45rem; }
+      .hero { gap: 2.5rem; grid-template-columns: minmax(0, 1fr) minmax(240px, 0.62fr); }
+      .signal-strip { margin-bottom: 5rem; }
+      .about-grid,
+      .contact-panel { grid-template-columns: 1fr; }
+      .path-grid { grid-template-columns: 1fr; }
+      .contact-links { justify-self: start; width: min(100%, 480px); }
+    }
+
+    @media (max-width: 700px) {
+      .site-header { flex-wrap: wrap; padding: 0.8rem 0; }
+      .menu-toggle { display: inline-flex; margin-left: auto; }
+      .site-nav { display: none; flex-basis: 100%; flex-direction: column; align-items: stretch; padding: 0.55rem; background: rgba(17, 25, 42, 0.95); border: 1px solid var(--line); border-radius: 16px; }
+      .site-nav.open { display: flex; }
+      .site-nav a { padding: 0.72rem 0.8rem; border-radius: 10px; }
+      .site-nav a:hover { background: rgba(255,255,255,0.05); }
+      .site-nav a.active::after { display: none; }
+      .site-nav a.nav-highlight { margin: 0.25rem 0 0; text-align: center; }
+      .wrap { width: min(var(--max-width), calc(100% - 1.5rem)); }
+      .hero { display: flex; flex-direction: column; align-items: stretch; min-height: auto; padding: 4rem 0 3.5rem; }
+      h1 { font-size: clamp(2.65rem, 13vw, 4.2rem); }
+      .profile-card { width: min(100%, 400px); margin: 0 auto; transform: none; }
+      .signal-strip { grid-template-columns: repeat(2, 1fr); margin-bottom: 4rem; }
+      .signal:nth-child(2) { border-right: 0; }
+      .signal:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .section { padding-bottom: 4.5rem; }
+      .section-heading { display: block; }
+      .section-heading h2 { margin-bottom: 0.9rem; }
+      .interest-grid,
+      .path-grid,
+      .project-grid { grid-template-columns: 1fr; }
+      .project-card--wide { display: block; }
+      .project-card--wide .project-visual { min-height: 230px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .publication-item { grid-template-columns: 1fr; gap: 0.6rem; }
+      .publication-links { justify-content: flex-start; }
+      .footer-inner { align-items: flex-start; flex-direction: column; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
     }
   </style>
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const links = document.querySelectorAll('nav a');
-    const sections = document.querySelectorAll('.tab-section');
-
-    links.forEach(link => {
-      link.addEventListener('click', e => {
-        e.preventDefault();
-        links.forEach(l => l.classList.remove('active'));
-        link.classList.add('active');
-
-        sections.forEach(section => section.classList.remove('active'));
-        const target = document.querySelector(link.getAttribute('href'));
-        if (target) target.classList.add('active');
-      });
-    });
-  });
-</script>
 </head>
 
 <body>
-  <header>
-    <h1>Soikat Hasan Ahmed</h1>
-    <p>PhD Researcher at RWTH Aachen & Forschungszentrum Jülich</p>
+  <header class="site-header" data-header>
+    <a class="brand" href="#about" aria-label="Soikat Hasan Ahmed home">
+      <span class="brand-mark">SHA</span>
+      <span class="brand-copy"><strong>Soikat Hasan Ahmed</strong><small>Researcher</small></span>
+    </a>
+
+    <button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" data-menu-toggle>Menu</button>
+
+    <nav class="site-nav" id="site-nav" aria-label="Primary navigation" data-nav>
+      <a class="active" href="#about" data-nav-link>About</a>
+      <a href="#research" data-nav-link>Interests</a>
+      <a href="#work" data-nav-link>Work</a>
+      <a href="#publications" data-nav-link>Publications</a>
+      <a href="#connect" data-nav-link>Contact</a>
+      <a class="nav-highlight" href="./hybrid/">Hybrid paper</a>
+      <a class="nav-highlight" href="./3dvision/">3D Vision</a>
+    </nav>
   </header>
 
-  <nav>
-    <a href="#about">About</a>
-    <a href="#research">Research Interests</a>
-    <a href="#publications">Publications</a>
-    <a href="#contact">Contact</a>
-  </nav>
-
   <main>
-    <div class="tab-content">
-      <section id="about" class="tab-section active">
-        <h2>About Me</h2>
-        <p>I am a PhD researcher at RWTH Aachen University and Forschungszentrum Jülich, Germany. I received my M.Eng. in AI Software from Gachon University, South Korea, and my B.Sc. in Computer Science from Daffodil International University, Bangladesh. My research focuses on neuromorphic vision, object detection, hybrid SNN-ANN systems, and transformer-based learning techniques.</p>
-      </section>
-
-      <section id="research" class="tab-section">
-        <h2>Research Interests</h2>
-        <ul>
-          <li>Neuromorphic Computer Vision</li>
-          <li>Hybrid SNN-ANN Architectures</li>
-          <li>Event-based Cameras</li>
-          <li>Object Detection & 3D Perception</li>
-          <li>Transformers and Attention Mechanisms</li>
-          <li>Self-supervised & Unsupervised Learning</li>
-        </ul>
-      </section>
-
-      <section id="publications" class="tab-section">
-        <h2>Selected Publications</h2>
-        <p><strong>🔥 New:</strong> <em>Accepted at CVPR 2025</em> — "Efficient event-based object detection: A hybrid neural network with spatial and temporal attention"</p>
-        <ul>
-          <li><strong>Ahmed, S.H., Jang, H.W., Nadim, U.S.M., & Jung, Y.J. (2021)</strong> – Deep event stereo leveraged by event-to-image translation. <em>Proceedings of the AAAI Conference on Artificial Intelligence, 35(2), 882–890</em>.</li>
-          <li><strong>Uddin, S.N., Ahmed, S.H., & Jung, Y.J. (2022)</strong> – Unsupervised deep event stereo for depth estimation. <em>IEEE Transactions on Circuits and Systems for Video Technology, 32(11), 7489–7504</em>.</li>
-          <li><strong>Ahmed, S.H., Faisal, F., Sabrin, S., Tong, Z., Hasan, M., Debnath, D., Hossain, M.S., Siddique, A.H., & Alam, J. (2020)</strong> – A Simplified Approach to Develop Low-Cost Semi-Automated Prototype of a Wheelchair. <em>University of Science and Technology Annual (USTA)</em>.</li>
-          <li><strong>Yik, Jason; Van den Berghe, Korneel; den Blanken, Douwe; Bouhadjar, Younes; Fabre, Maxime; Hueber, Paul; Ke,Ahmed, S.H., Weijie; Khoei, Mina A; Kleyko, Denis; Pacik-Nelson, Noah;  (2025)</strong> – The neurobench framework for benchmarking neuromorphic computing algorithms and systems.</li>
-        </ul>
-      </section>
-
-      <section id="contact" class="tab-section">
-        <h2>Contact</h2>
-        <div class="contact-info">
-          <p><strong>Email:</strong> <a href="mailto:s.ahmed@fz-juelich.de">s.ahmed@fz-juelich.de</a></p>
-          <p><strong>Phone:</strong> +49 178 3067190</p>
-          <p><strong>Location:</strong> Aachen, Germany</p>
-          <p><strong>Google Scholar:</strong> <a href="https://scholar.google.com/citations?user=YOUR_ID">View Profile</a></p>
+    <section class="wrap hero" id="about">
+      <div>
+        <p class="eyebrow">Researcher · autonomous driving · spatial AI</p>
+        <h1>Building <span class="accent">reliable</span> perception for autonomous systems.</h1>
+        <p class="hero-lead">Final-stage PhD researcher with six years of R&amp;D experience in autonomous-driving perception, deep learning, stereo depth estimation, and 3D reconstruction. I build end-to-end Python/PyTorch pipelines from sensor data to real-time deployment.</p>
+        <div class="hero-actions">
+          <a class="button button--primary" href="#work">Explore selected work <span aria-hidden="true">↗</span></a>
+          <a class="button" href="mailto:s.ahmed@fz-juelich.de">Start a conversation</a>
         </div>
-      </section>
-    </div>
+      </div>
+
+      <aside class="profile-card" aria-label="Profile summary">
+        <div class="profile-card-inner">
+          <img class="profile-image" src="./assets/images/my-avatar.png" alt="Illustrated profile avatar for Soikat Hasan Ahmed" width="160" height="160">
+          <span class="profile-status">Researcher</span>
+          <h2>Soikat Hasan Ahmed</h2>
+          <p class="profile-role">Final-stage PhD researcher · Forschungszentrum J&uuml;lich &amp; RWTH Aachen</p>
+          <div class="profile-facts">
+            <div class="profile-fact"><span>Experience</span><strong>6 years R&amp;D</strong></div>
+            <div class="profile-fact"><span>Specialty</span><strong>3D + spatial AI</strong></div>
+            <div class="profile-fact"><span>Stack</span><strong>Python · PyTorch · C++</strong></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="wrap signal-strip" aria-label="Profile highlights">
+      <div class="signal"><strong>Autonomous driving</strong><span>Dynamic-scene perception</span></div>
+      <div class="signal"><strong>3D vision</strong><span>Depth, stereo, reconstruction</span></div>
+      <div class="signal"><strong>RGB + event</strong><span>Multimodal sensing</span></div>
+      <div class="signal"><strong>Real-time AI</strong><span>Jetson, ROS, profiling</span></div>
+    </section>
+
+    <section class="wrap section" id="research">
+      <div class="section-heading">
+        <div><p class="eyebrow">What I build</p><h2>From sensor data to robust, deployable perception.</h2></div>
+        <p>My work connects deep learning, 3D geometry, multimodal sensing, and hardware-aware deployment for systems that must understand dynamic environments in real time.</p>
+      </div>
+
+      <div class="about-grid">
+        <article class="panel">
+          <p class="quote">“From sensor data to real-time perception.”</p>
+          <p>I develop end-to-end Python/PyTorch vision pipelines for autonomous-driving perception, from data processing and model training to benchmarking and deployment. My recent work combines RGB and event cameras, temporal feature learning, and efficient neural architectures for dynamic traffic scenes.</p>
+          <p>I have collaborated with Forschungszentrum J&uuml;lich, RWTH Aachen, FZI, Hyundai, Samsung, SK hynix, Intel, and NXP across research, automotive, and hardware-aware AI projects.</p>
+        </article>
+
+        <article class="panel">
+          <p class="meta-label">Engineering toolkit</p>
+          <div class="tag-row" aria-label="Research keywords">
+            <span class="tag">Python</span><span class="tag">C++</span><span class="tag">PyTorch</span><span class="tag">ROS</span><span class="tag">OpenCV</span><span class="tag">YOLOX</span><span class="tag">Jetson</span><span class="tag">Docker</span><span class="tag">Metavision SDK</span><span class="tag">SNN / ANN</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="interest-grid">
+        <article class="interest-card"><span class="interest-number">01</span><h3>Autonomous-driving perception</h3><p>Reliable detection and temporal feature learning for small and fast-moving objects in dynamic traffic scenes.</p></article>
+        <article class="interest-card"><span class="interest-number">02</span><h3>3D vision &amp; spatial AI</h3><p>Stereo matching, disparity, depth estimation, 3D reconstruction, and multimodal spatial understanding.</p></article>
+        <article class="interest-card"><span class="interest-number">03</span><h3>Efficient deployment</h3><p>Hardware-aware models and real-time profiling across latency, accuracy, compute, and power.</p></article>
+      </div>
+
+      <div class="path-grid" aria-label="Experience and education">
+        <article class="timeline-item"><span class="meta-label">2022 — Present</span><h3>PhD researcher</h3><p>Forschungszentrum J&uuml;lich and RWTH Aachen. YOLOX detection, temporal recall, RGB/event fusion, ROS, Metavision, Jetson, and V2X perception prototypes.</p></article>
+        <article class="timeline-item"><span class="meta-label">2022</span><h3>AI researcher</h3><p>DeltaX AI, South Korea. Developed real-time stereo depth estimation, 3D reconstruction, and in-cabin monitoring prototypes with automotive partners including Hyundai.</p></article>
+        <article class="timeline-item"><span class="meta-label">Education</span><h3>M.Eng. · B.Sc.</h3><p>M.Eng. in IT Convergence Engineering from Gachon University; B.Sc. in Computer Science and Engineering from Daffodil International University.</p></article>
+      </div>
+    </section>
+
+    <section class="wrap section" id="work">
+      <div class="section-heading">
+        <div><p class="eyebrow">Selected work</p><h2>A few places to see the research in motion.</h2></div>
+        <p>Projects are presented as working artifacts: a paper page, a code link, or a learning resource you can explore directly.</p>
+      </div>
+
+      <div class="project-grid">
+        <article class="project-card">
+          <div class="project-visual project-visual--hybrid" aria-label="Diagram showing a spiking neural network connected to an artificial neural network"><span class="visual-label">CVPR 2025 · EVENT VISION</span><div class="hybrid-diagram" aria-hidden="true"><span class="diagram-node diagram-node--snn">SNN</span><span class="diagram-arrow">→</span><span class="diagram-node diagram-node--ann">ANN</span></div></div>
+          <div class="project-body">
+            <p class="project-kicker">Featured paper</p><h3>Efficient event-based object detection</h3>
+            <p>A hybrid SNN–ANN architecture with spatial and temporal attention, designed to combine fast sparse processing with richer long-term representations.</p>
+            <div class="tag-row"><span class="tag">Hybrid SNN–ANN</span><span class="tag">Attention</span><span class="tag">Detection</span></div>
+            <div class="project-links"><a class="button button--text" href="./hybrid/">Project page ↗</a><a class="button button--text" href="https://arxiv.org/abs/2403.10173" target="_blank" rel="noreferrer">arXiv ↗</a><a class="button button--text" href="https://github.com/SoikatHasanAhmed/HybridDetection" target="_blank" rel="noreferrer">Code ↗</a></div>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div class="project-visual project-visual--image"><img src="./3dvision/assets/outputs/matches.png" alt="Synthetic stereo feature-matching visualization from the 3D Vision learning blog" loading="lazy" width="1280" height="512"><span class="visual-label">PERSONAL LEARNING BLOG</span></div>
+          <div class="project-body">
+            <p class="project-kicker">Personal learning blog</p><h3>3D Vision Bro</h3>
+            <p>A mathematics-first personal learning blog with 60 chapters, interactive geometry, Python examples, OpenCV pipelines, interview questions, and project briefs.</p>
+            <div class="tag-row"><span class="tag">3D geometry</span><span class="tag">OpenCV</span><span class="tag">Python</span></div>
+            <div class="project-links"><a class="button button--primary" href="./3dvision/">Explore 3D Vision ↗</a><a class="button button--text" href="./3dvision/README.md">About the resource</a></div>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div class="project-visual project-visual--stereo" aria-label="Conceptual stereo diagram showing two event-camera views and a shared depth signal"><span class="visual-label">IEEE TCSVT 2022 · EVENT STEREO</span><div class="stereo-diagram" aria-hidden="true"><span class="stereo-frame"></span><span class="stereo-link"></span><span class="stereo-frame"></span></div></div>
+          <div class="project-body">
+            <p class="project-kicker">Research project</p><h3>Unsupervised event stereo</h3>
+            <p>A dense disparity-estimation method trained without ground-truth disparity maps, using epipolar feature correlation, warping-based reconstruction, and spatio-temporal event embeddings.</p>
+            <div class="tag-row"><span class="tag">Event cameras</span><span class="tag">Unsupervised</span><span class="tag">Depth</span></div>
+            <div class="project-links"><a class="button button--primary" href="https://sites.google.com/site/gachoncvip/projects/unsupervised-event-stereo?authuser=0" target="_blank" rel="noreferrer">Project page ↗</a><a class="button button--text" href="https://ieeexplore.ieee.org/document/9819909" target="_blank" rel="noreferrer">Paper ↗</a></div>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div class="project-visual project-visual--hybrid" aria-label="Conceptual diagram showing event streams transformed into image features for stereo depth"><span class="visual-label">AAAI 2021 · EVENT-TO-IMAGE</span><div class="fusion-diagram" aria-hidden="true"><span class="fusion-node fusion-node--event">EVENTS</span><span class="fusion-arrow">→</span><span class="fusion-node fusion-node--features">IMAGE<br>FEATURES</span><span class="fusion-arrow">→</span><span class="fusion-node fusion-node--depth">DEPTH</span></div></div>
+          <div class="project-body">
+            <p class="project-kicker">Research project</p><h3>Deep event stereo via event-to-image translation</h3>
+            <p>A deep stereo network that reconstructs spatial image features from sparse event streams and uses cross-semantic attention for dense disparity estimation.</p>
+            <div class="tag-row"><span class="tag">Stereo matching</span><span class="tag">Attention</span><span class="tag">AAAI</span></div>
+            <div class="project-links"><a class="button button--primary" href="https://sites.google.com/site/gachoncvip/projects/event-based-stereo-matching?authuser=0" target="_blank" rel="noreferrer">Project page ↗</a><a class="button button--text" href="https://virtual.2021.aaai.org/paper_AAAI-5340.html" target="_blank" rel="noreferrer">Paper ↗</a></div>
+          </div>
+        </article>
+
+        <article class="project-card project-card--wide">
+          <div class="project-visual project-visual--greenedge" aria-label="Conceptual GreenEdge diagram connecting RGB and event cameras to edge AI and V2X"><span class="visual-label">GREENEDGE FuE · EDGE AI</span><div class="greenedge-diagram" aria-hidden="true"><span class="greenedge-node greenedge-node--sensor">RGB</span><span class="greenedge-node greenedge-node--sensor">EVENTS</span><span class="greenedge-arrow">&darr;</span><span class="greenedge-node greenedge-node--edge">HYBRID EDGE AI</span><span class="greenedge-arrow">&darr;</span><span class="greenedge-node greenedge-node--v2x">V2X / SMART CITY</span></div></div>
+          <div class="project-body">
+            <p class="project-kicker">Collaborative applied research</p><h3>GreenEdge FuE</h3>
+            <p>Energy-efficient traffic infrastructure using RGB and event cameras, hybrid SNN-ANN models, specialized edge hardware, and V2X communication. The project connects neuromorphic AI with practical smart-city deployments.</p>
+            <div class="tag-row"><span class="tag">Edge AI</span><span class="tag">RGB + event</span><span class="tag">V2X</span><span class="tag">FZI · J&uuml;lich</span></div>
+            <div class="project-links"><a class="button button--primary" href="https://www.fzi.de/2025/12/02/greenedge-video/" target="_blank" rel="noreferrer">Project overview ↗</a><a class="button button--text" href="https://www.youtube.com/watch?v=DEQ_7Z7Ane4" target="_blank" rel="noreferrer">Watch video ↗</a><a class="button button--text" href="https://ieeexplore.ieee.org/document/10293592" target="_blank" rel="noreferrer">IEEE paper ↗</a></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap section" id="publications">
+      <div class="section-heading">
+        <div><p class="eyebrow">Selected publications</p><h2>Work that connects sensing, learning, and depth.</h2></div>
+        <p>Selected publications and work in progress from my current research.</p>
+      </div>
+
+      <div class="publication-list">
+        <article class="publication-item"><span class="publication-year">2026</span><div><h3>Recall-LSTM: Selective Memory Recall for Event-Based Object Detection</h3><p>Soikat Hasan Ahmed · Under review · temporal feature learning for efficient autonomous-driving perception</p></div><div class="publication-links"><span class="publication-status">Under review</span></div></article>
+        <article class="publication-item"><span class="publication-year">2025</span><div><h3>Efficient Event-Based Object Detection: A Hybrid Neural Network with Spatial and Temporal Attention</h3><p>Soikat Hasan Ahmed, Jan Finkbeiner, Emre Neftci · CVPR 2025</p></div><div class="publication-links"><a href="./hybrid/">Page</a><a href="https://arxiv.org/abs/2403.10173" target="_blank" rel="noreferrer">arXiv</a></div></article>
+        <article class="publication-item"><span class="publication-year">2022</span><div><h3>Unsupervised Deep Event Stereo for Depth Estimation</h3><p>S. M. Nadim Uddin, Soikat Hasan Ahmed, Yong Ju Jung · IEEE Transactions on Circuits and Systems for Video Technology</p></div><div class="publication-links"><a href="https://sites.google.com/site/gachoncvip/projects/unsupervised-event-stereo?authuser=0" target="_blank" rel="noreferrer">Project</a><a href="https://ieeexplore.ieee.org/document/9819909" target="_blank" rel="noreferrer">Paper</a></div></article>
+        <article class="publication-item"><span class="publication-year">2021</span><div><h3>Deep Event Stereo Leveraged by Event-to-Image Translation</h3><p>Soikat Hasan Ahmed, Hae Woong Jang, S. M. Nadim Uddin, Yong Ju Jung · AAAI Conference on Artificial Intelligence</p></div><div class="publication-links"><a href="https://sites.google.com/site/gachoncvip/projects/event-based-stereo-matching?authuser=0" target="_blank" rel="noreferrer">Project</a><a href="https://virtual.2021.aaai.org/paper_AAAI-5340.html" target="_blank" rel="noreferrer">Paper</a></div></article>
+        <article class="publication-item"><span class="publication-year">2025</span><div><h3>The NeuroBench Framework for Benchmarking Neuromorphic Computing Algorithms and Systems</h3><p>Jason Yik et al., including Soikat Hasan Ahmed · Nature Communications 16, 1545</p></div><div class="publication-links"><a href="https://scholar.google.com/scholar?q=The+neurobench+framework+for+benchmarking+neuromorphic+computing+algorithms+and+systems" target="_blank" rel="noreferrer">Search</a></div></article>
+        <article class="publication-item"><span class="publication-year">2023</span><div><h3>Low-Power Traffic Surveillance using Multiple RGB and Event Cameras: A Survey</h3><p>Tobias Fleck et al., including Soikat Hasan Ahmed · IEEE ISC2 2023</p></div><div class="publication-links"><a href="https://www.fzi.de/2025/12/02/greenedge-video/" target="_blank" rel="noreferrer">Project</a><a href="https://ieeexplore.ieee.org/document/10293592" target="_blank" rel="noreferrer">Paper</a></div></article>
+      </div>
+    </section>
+
+    <section class="wrap section" id="connect">
+      <div class="contact-panel">
+        <div><p class="eyebrow">Let&rsquo;s connect</p><h2>Interested in efficient perception? Let&rsquo;s talk.</h2><p>I welcome conversations about neuromorphic vision, applied machine learning, 3D perception, research collaborations, and ambitious engineering projects.</p></div>
+        <div class="contact-links"><a class="contact-link" href="mailto:s.ahmed@fz-juelich.de"><span>Email</span><span>↗</span></a><a class="contact-link" href="https://www.fz-juelich.de/profile/ahmed_s" target="_blank" rel="noreferrer"><span>Research profile</span><span>↗</span></a><a class="contact-link" href="https://github.com/SoikatHasanAhmed" target="_blank" rel="noreferrer"><span>GitHub</span><span>↗</span></a></div>
+      </div>
+    </section>
   </main>
+
+  <footer><div class="wrap footer-inner"><span>© 2026 Soikat Hasan Ahmed · Researcher</span><a href="#about">Back to top ↑</a></div></footer>
+
+  <script>
+    const header = document.querySelector('[data-header]');
+    const menuToggle = document.querySelector('[data-menu-toggle]');
+    const nav = document.querySelector('[data-nav]');
+    const navLinks = [...document.querySelectorAll('[data-nav-link]')];
+    const sections = [...document.querySelectorAll('main section[id]')];
+
+    const setHeaderState = () => header.classList.toggle('scrolled', window.scrollY > 12);
+    setHeaderState();
+    window.addEventListener('scroll', setHeaderState, { passive: true });
+
+    menuToggle.addEventListener('click', () => {
+      const isOpen = nav.classList.toggle('open');
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+      menuToggle.textContent = isOpen ? 'Close' : 'Menu';
+    });
+
+    navLinks.forEach((link) => link.addEventListener('click', () => {
+      nav.classList.remove('open');
+      menuToggle.setAttribute('aria-expanded', 'false');
+      menuToggle.textContent = 'Menu';
+    }));
+
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      navLinks.forEach((link) => link.classList.toggle('active', link.getAttribute('href') === `#${visible.target.id}`));
+    }, { rootMargin: '-25% 0px -60% 0px', threshold: [0, 0.2, 0.5] });
+
+    sections.forEach((section) => observer.observe(section));
+  </script>
 </body>
 
 </html>
